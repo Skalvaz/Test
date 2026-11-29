@@ -143,7 +143,7 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   botlar bunu kullanır, sayıları değiştirme.
 - AP = skor / 8, oyun bitince eklenir. Hat: KEŞİF (Alouette III çizgisinde;
   minigun piyadeyi biçer, tanka işlemez; roketi yok; 65 can, 2 bomba) →
-  SALDIRI (AH-1 çizgisinde, 1200 AP) → AĞIR SALDIRI (AH-64 çizgisinde, 3500 AP) → DİKEY
+  SALDIRI (AH-1 çizgisinde, 1200 AP) → NAKLİYE (UH-1 çizgisinde, 2200 AP) → AĞIR SALDIRI (AH-64 çizgisinde, 3500 AP) → DİKEY
   KALKIŞLI JET (AV-8B çizgisinde, 8000 AP). Keşif geliştirmeleri: roket yuvası 250, çift şerit
   300, motor 350, bomba askısı 400, ek zırh 450. Ağır saldırı: tanksavar füze
   900 (`M_ATGM`: yalnız araca, tankı tek atar, 4,5 sn), hava füzesi 900
@@ -163,14 +163,30 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   ROKET SALVOSU 500 (yalnız onda: `Donanim.roketSalvo = 2`, roketler 0,14 sn
   arayla ikişer çıkar, dolum son roketten sonra işler), tanksavar füze 800,
   motor 400, bomba askısı 450, ek zırh 600.
-- `Donanim.tur` çizim sırasıdır (0 keşif, 1 ağır, 2 jet, 3 saldırı), hangar
+- NAKLİYE (`tur` 4, `SPR_HUEY`): iri, ağır (hız 0,9), dayanıklı (115 can);
+  kapı makinelisi piyadeye iyi, zırha zayıf (araca 0,28); roket 1,6 sn,
+  3 bomba. Kendine özgü geliştirme ÜS İKMALİ 1200 (`Donanim.ikmal = 3`):
+  üssün üstünde (`|x − SIPER_X| < 68`) yavaşça (hız < 70) durunca üs saniyede
+  3, helikopterin kendisi 1,8 can onarılır; halattan sandıklar iner
+  (`ikmalT`), `tak` sesi. Oyunu çoğunlukla helikopterin düşmesi bitirdiği
+  için asıl değeri kendini onarmasıdır: geri çekil, onarıl, dön. Öteki
+  geliştirmeler: çift nişancı 500, çift roket yuvası 550, bomba askısı 450,
+  ek zırh 900. İlk denemede gövde onarımı 1,5 kattı: bot dalga arasında
+  üste beklediği için tam nakliye tam ağır saldırıyı yakalıyordu.
+- `Donanim.tur` çizim sırasıdır (0 keşif, 1 ağır, 2 jet, 3 saldırı, 4 nakliye), hangar
   sırası değil; yeni araç SONA eklenir ki eski kayıtların anlamı değişmesin.
-- Hangar yerleşimi kart sayısına göre: iri kartlar yalnız `H ≥ 888`'de,
-  `H < 654`'te kartlar sıkışır (72 piksel, ara 4). 615 / 725 / 857'de dört
-  kart + beş geliştirme sığıyor; beşinci kart eklenirse 615'te sığmaz
-  (kaydırma ya da sekme gerekir).
+- Hangar yerleşimi kart sayısına göre dört kip: iri kartlar (çok uzun ekran),
+  olağan (80 piksel), dar (72 piksel, ara 4) ve hiçbiri sığmazsa KAYAR
+  (beş kartla tuval boyu 690'dan kısaysa): başlık ve alttaki düğmeler
+  yerinde kalır, içerik aralarında sürüklenir (`hangarCiz(…, kaydir)`,
+  `hangarKaydirSinir`; sağda kaydırma çubuğu, aşağıda içerik varsa yanıp
+  sönen ok; fare tekeri de çalışır). Kayarken dokunuş parmak KALKINCA
+  işlenir (8 pikselden az oynadıysa); başlığın ve alt şeridin altında kalan
+  düğmeler dokunma listesinden çıkarılır. Sınıf adı en çok ~22, açıklama
+  ~24 harf: uzunu karttan ya da düğmenin üstüne taşıyor.
 - Bot ölçümü (8 tohum, ort.; `pilot()` ile, ölçüm testi geçici yazılır):
   çıplak saldırı 3.–7. dalga, 576 AP; tam saldırı 4.–9., 1449 AP;
+  çıplak nakliye 4.–6., 579 AP; tam nakliye 6.–10., 1895 AP;
   çıplak keşif 3.–4. dalga, 196 AP/oyun; tam keşif 4.–7., 819 AP; çıplak ağır
   4.–8., 1099 AP; tam ağır 5.–9., 2352 AP; çıplak jet 3.–8., 719 AP; tam jet
   5.–9., 1782 AP. BOT JETİ HAFİFE ALIR: hızı kaçmak için, bombayı da
@@ -181,9 +197,11 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   `sahne.ts` `HELI_CIZIM`e satır (sıra = `Donanim.tur`), `hangarEkran.ts`
   `SPR`, `hangar.ts` `HELILER`de `yakinda`yı kaldır. Sprite için örnek şart:
   gözle çizilenler iki kez beğenilmedi. Örnek kaynağı: Wikimedia Commons'taki
-  "<araç> 3-view line drawing" dosyaları (kamu malı üç görünüş çizimleri;
-  `Special:FilePath/<ad>` ile iner, arama API'si ve indirme dakikada birkaç
-  istekten sonra 429 verir: aralıklı dene). Yan görünüşü kırp, 8 kat büyütüp
+  "<araç> 3-view line drawing" / "<araç> Drawing.svg" dosyaları. ÖZGÜN DOSYA
+  İSTEME: `Special:FilePath/<ad>?width=960` ile STANDART küçük resim boyu
+  iste (250, 330, 500, 960, 1280…); özgün dosya ve standart dışı genişlik
+  (1400) saatlerce 429 verdi, hata sayfası da bunu söylüyor. Arama API'si
+  birkaç istekten sonra 429 verir, aralıklı dene. Yan görünüşü kırp, 8 kat büyütüp
   10 piksellik ızgara bas, noktaları oku, sprite ölçeğine böl (jette /3),
   sonunda örneği aynalayıp aynı ölçekte sprite'ın üstüne koy. Örnek resim
   depoya GİRMEZ (yalnız ölçü alınır). Hangar kartına sığması için sprite en

@@ -10,7 +10,7 @@ import {
   type Asker,
 } from './dunya';
 import {
-  ALOUETTE_N, SPR_ALOUETTE, SPR_H_ALOUETTE, HARRIER_N, SPR_HARRIER, SPR_H_HARRIER, KOBRA_N, SPR_KOBRA, SPR_H_KOBRA, DHELI_N, HELI_N, JEEP_N, JET_N, KAMYON_N, SPR_H_JEEP, SPR_JEEP, KULE_N, NAKLIYE_N, SPR_AGAC, SPR_ARABA, SPR_BARIYER, SPR_DUVAR, SPR_LAMBA,
+  ALOUETTE_N, SPR_ALOUETTE, SPR_H_ALOUETTE, HARRIER_N, SPR_HARRIER, SPR_H_HARRIER, KOBRA_N, SPR_KOBRA, SPR_H_KOBRA, HUEY_N, SPR_HUEY, SPR_H_HUEY, DHELI_N, HELI_N, JEEP_N, JET_N, KAMYON_N, SPR_H_JEEP, SPR_JEEP, KULE_N, NAKLIYE_N, SPR_AGAC, SPR_ARABA, SPR_BARIYER, SPR_DUVAR, SPR_LAMBA,
   SPR_LEVHA, SPR_VARIL, SPR_DHELI, SPR_H_DHELI, SPR_H_HELI, SPR_H_JET, SPR_H_KAMYON, SPR_H_TANK, SPR_H_UCAKSAVAR, SPR_GOMU, SPR_HELI, SPR_JET, SPR_KAMYON,
   SPR_KASK, SPR_KIRPI, SPR_KULE, SPR_MAYIN, SPR_NAKLIYE, SPR_SANDIK, SPR_SIMGE_HELI, SPR_SIMGE_SIPER, SPR_TANK,
   SPR_UCAKSAVAR, SPR_UKULE, TANK_N, UCAKSAVAR_N, UKULE_N,
@@ -39,6 +39,7 @@ export const HELI_CIZIM: HeliCizim[] = [
   { spr: SPR_HELI, hurda: SPR_H_HELI, N: HELI_N, rotor: 46, kuyruk: 6 },
   { spr: SPR_HARRIER, hurda: SPR_H_HARRIER, N: HARRIER_N, rotor: 0, kuyruk: 0, lule: HARRIER_N.lule },
   { spr: SPR_KOBRA, hurda: SPR_H_KOBRA, N: KOBRA_N, rotor: 46, kuyruk: 8 },
+  { spr: SPR_HUEY, hurda: SPR_H_HUEY, N: HUEY_N, rotor: 48, kuyruk: 9 },
 ];
 
 /** Başlık ve sonuç ekranındaki HANGAR düğmesi (çizim ve dokunma aynı yeri kullanır). */
@@ -1966,6 +1967,24 @@ export class Sahne {
         const lx = x - h.gecis * (40 + u * 46);
         const ly = y - 14 + k * 6 + Math.round(u * 3);
         t.cizgi(lx, ly, lx - h.gecis * (14 + u * 22), ly, k % 2 ? 128 : 0);
+      }
+    }
+    // Üs ikmali: helikopterden üsse inen halat, üstünde kayan sandıklar
+    if (d.ikmalT > 0 && !h.olu) {
+      const ix = this.X(SIPER_X);
+      const iy = this.Y(d.zemin) - 30;
+      const hy = y + 12;
+      for (let k = 0; k <= 20; k++) {
+        const u = k / 20;
+        t.nokta(x + (ix - x) * u, hy + (iy - hy) * u, 0);
+      }
+      for (let n = 0; n < 2; n++) {
+        const u = (d.zaman * 0.9 + n * 0.5) % 1;
+        const sx = Math.round(x + (ix - x) * u);
+        const sy = Math.round(hy + (iy - hy) * u);
+        t.kutu(sx - 4, sy - 3, 8, 7, 0);
+        t.kutu(sx - 3, sy - 2, 6, 5, 213);
+        t.cizgi(sx - 3, sy, sx + 2, sy, 85);
       }
     }
     const vurulmus = h.darbe > 0 && Math.floor(d.zaman * 30) % 2 === 0;

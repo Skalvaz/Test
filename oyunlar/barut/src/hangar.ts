@@ -74,6 +74,27 @@ export const HELILER: HeliTanim[] = [
     ],
   },
   {
+    id: 'nakliye',
+    ad: 'NAKLİYE',
+    sinif: 'SİLAHLI NAKLİYE',
+    bedel: 2200,
+    // İri ve dayanıklı, ağır; kapıda makineli (piyadeye iyi, zırha zayıf), yanında roket yuvası
+    taban: { tur: 4, can: 115, hiz: 0.9, zirh: 0, topAra: 0.1, topArac: 0.28, topTank: 0.04, roket: 1.6, atgm: false, aam: false, bomba: 3 },
+    modlar: [
+      { id: 'ikmal', ad: 'ÜS İKMALİ', aciklama: 'ÜSTE DURUNCA ONARIR', bedel: 1200, uygula: (d) => (d.ikmal = 3) },
+      { id: 'kapi', ad: 'ÇİFT NİŞANCI', aciklama: 'ATIŞ HIZI +%30', bedel: 500, uygula: (d) => (d.topAra *= 0.77) },
+      { id: 'roket', ad: 'ÇİFT ROKET YUVASI', aciklama: 'ROKET DOLUMU -%30', bedel: 550, uygula: (d) => (d.roket *= 0.7) },
+      { id: 'bomba', ad: 'BOMBA ASKISI', aciklama: 'BOMBA +1', bedel: 450, uygula: (d) => (d.bomba += 1) },
+      {
+        id: 'zirh', ad: 'EK ZIRH', aciklama: 'CAN +30, KURŞUN -%30', bedel: 900,
+        uygula: (d) => {
+          d.can += 30;
+          d.zirh = 0.3;
+        },
+      },
+    ],
+  },
+  {
     id: 'agir',
     ad: 'AĞIR SALDIRI',
     sinif: 'ZIRHLI HELİKOPTER',
@@ -214,6 +235,6 @@ export function modAl(k: Kayit, modId: string): boolean {
 
 /** Hangardaki çubuklar için 0–1 arası kaba değerler: [dayanıklılık, hız, ateş gücü]. */
 export function ozet(d: Donanim): [number, number, number] {
-  const ates = (0.5 / d.topAra) * (0.3 + d.topArac) * 0.09 + (d.roket > 0 ? 0.25 : 0) + (d.atgm ? 0.2 : 0) + (d.aam ? 0.12 : 0) + (d.bomba - 3) * 0.04 + (d.salkim ? 0.15 : 0) + ((d.roketSalvo ?? 1) > 1 ? 0.12 : 0);
+  const ates = (0.5 / d.topAra) * (0.3 + d.topArac) * 0.09 + (d.roket > 0 ? 0.25 : 0) + (d.atgm ? 0.2 : 0) + (d.aam ? 0.12 : 0) + (d.bomba - 3) * 0.04 + (d.salkim ? 0.15 : 0) + ((d.roketSalvo ?? 1) > 1 ? 0.12 : 0) + ((d.ikmal ?? 0) > 0 ? 0.08 : 0);
   return [Math.min(1, (d.can / (1 - d.zirh * 0.5)) / 160), Math.min(1, (d.hiz - 0.7) / 0.8), Math.min(1, ates)];
 }

@@ -466,6 +466,80 @@ export const SPR_KOBRA = (() => {
   return b.bitir();
 })();
 
+
+/**
+ * Silahlı nakliye helikopteri, UH-1 çizgisinde. Oranlar kamu malı üç görünüş
+ * çiziminin yan görünüşünden ölçüldü (örnek pikseli / 5,2 ≈ 7 piksel/m):
+ * yuvarlak küt burun (altında çene camı), eğik ön cam, uzun DÜZ tavanlı
+ * geniş kabin (pilot kapısı + üç camlı büyük sürgülü kapı), tavanın arka
+ * yarısında alçak motor kaportası (panjur, iki tel kafes, arkada egzoz),
+ * direk kabinin ortasının üstünde; kabinin arkasından incelerek uzayan bom,
+ * geriye yatık dikme (kuyruk rotoru tepede), kuyruk kızağı; kızak takımı.
+ * Silahlar oyuna ait: sürgülü kapının önünde yana bakan makineli ve
+ * kızak dikmeleri arasında roket yuvası.
+ */
+export const HUEY_N = { ox: 62, oy: 16, direk: [68, 2], kuyruk: [7, 5], namlu: [89, 24] } as const;
+export const SPR_HUEY = (() => {
+  const W = 97;
+  const b = new Boya(W, 32);
+  // Gövde + bom + dikme tek parça
+  b.p([94, 22, 93, 19, 91, 18, 86, 13, 76, 13, 74, 11, 69, 10, 54, 10, 52, 11, 51, 12, 50, 15, 49, 16, 16, 13, 8, 5, 6, 5, 5, 8, 10, 15, 11, 16, 49, 23, 51, 24, 56, 26, 89, 26, 91, 26, 93, 25, 95, 23], B);
+  // Direk tablası, direk
+  b.k(65, 9, 5, 1, T2);
+  // Egzoz
+  b.k(49, 11, 2, 4, T2);
+  // Yatay denge
+  b.p([23, 16, 29, 16, 28, 17, 24, 17], T2);
+  // Burun anteni, tavan lambası
+  b.k(83, 11, 1, 2, T2);
+  b.k(53, 9, 2, 1, T2);
+  // Roket yuvası (kızak dikmeleri arasında) ve kapı makinelisinin askısı
+  b.k(64, 24, 12, 4, T3);
+  b.k(80, 23, 4, 2, T2);
+  // Kızak takımı: iki dikme, öne kıvrık çubuk
+  b.k(79, 26, 2, 4, T2);
+  b.k(61, 26, 2, 4, T2);
+  b.k(58, 29, 29, 1, T1);
+  b.n(86, 28, T1).n(87, 28, T1);
+  b.kenar();
+  // Işık yukarıdan: karın ve bomun altı bir kademe koyu
+  for (let y = 23; y < 27; y++) for (let x = 50; x < 95; x++) if (b.d[y * W + x] === B + 1) b.n(x, y, T5);
+  for (let x = 11; x < 50; x++) for (let y = 14; y < 24; y++) if (b.d[y * W + x] === B + 1 && b.d[(y + 1) * W + x] !== B + 1) b.n(x, y, T5);
+  // İnce direk (kenardan sonra: kenarlı olunca kalın bir sütun oluyordu)
+  b.c(67, 3, 67, 8, M).c(68, 3, 68, 8, T2).k(66, 2, 4, 1, M);
+  // Camlar: ön cam, pilot kapısı (önde üçgen + dik cam), sürgülü kapıda üç cam, çene camı
+  b.p([90, 18, 87, 14, 86, 15, 89, 19], T1);
+  b.p([88, 20, 86, 15, 85, 15, 85, 20], T1);
+  b.k(82, 15, 3, 6, T1);
+  b.k(76, 16, 3, 4, T1).k(70, 16, 5, 4, T1).k(63, 16, 5, 4, T1);
+  b.p([94, 23, 90, 23, 90, 25, 93, 25], T1);
+  // Camda ışık
+  b.n(83, 16, T3).n(71, 17, T3).n(72, 16, T3).n(64, 17, T3).n(65, 16, T3).n(77, 17, T3);
+  // Kapı çizgileri: pilot kapısı, sürgülü kapı ve ray
+  b.c(80, 14, 80, 24, T4).c(61, 14, 61, 24, T4).c(62, 24, 79, 24, T4).c(75, 15, 75, 23, T4);
+  b.n(78, 21, T2).n(74, 21, T2).c(86, 14, 86, 14, B);
+  // Motor kaportası: panjur, iki tel kafes, alt kenar eğimi
+  b.c(63, 11, 63, 12, T1).c(64, 11, 64, 12, T1);
+  b.k(59, 11, 2, 2, T3).k(55, 12, 3, 2, T3);
+  b.c(62, 13, 50, 16, T4);
+  // Arka gövde: panel çizgileri, küçük kapak
+  b.c(53, 13, 53, 24, T4).c(50, 18, 60, 18, T4).c(50, 21, 60, 21, T4).k(57, 16, 2, 1, T3);
+  // Bom: sırt çizgisi, perçinler, uyarı şeridi
+  b.c(18, 14, 47, 17, T5);
+  b.n(40, 19, T3).n(32, 18, T3).n(44, 20, T3);
+  for (let y = 12; y < 20; y++) if (b.d[y * W + 20] > T1 + 1) b.n(20, y, M);
+  // Dikme: ön kenar ışığı, kuyruk rotoru göbeği; kuyruk kızağı
+  b.c(15, 13, 9, 7, T5).k(6, 5, 2, 2, T1).n(7, 5, T4);
+  b.c(12, 17, 4, 18, M);
+  // Egzoz ağzı
+  b.c(49, 12, 49, 14, M);
+  // Roket yuvası: tüp ağızları
+  b.c(76, 25, 76, 27, M).n(75, 25, B).n(75, 27, B).c(64, 26, 73, 26, T1).c(64, 24, 75, 24, T5);
+  // Kapı makinelisi: namlu, şerit kutusu
+  b.c(84, 24, 89, 24, M).n(82, 22, M);
+  return b.bitir();
+})();
+
 /** Düşmanın nakliye-saldırı helikopteri. */
 export const DHELI_N = { ox: 44, oy: 14, direk: [41, 0], kuyruk: [4, 5], namlu: [89, 25] } as const;
 export const SPR_DHELI = (() => {
@@ -1090,6 +1164,7 @@ export const SPR_H_HELI = hurda(SPR_HELI, 13, [[58, 22, 5, 0], [6, 10, 4, 1], [8
 export const SPR_H_ALOUETTE = hurda(SPR_ALOUETTE, 17, [[46, 12, 4, 0], [9, 9, 3, 1], [66, 12, 3, 0]]);
 export const SPR_H_HARRIER = hurda(SPR_HARRIER, 19, [[46, 19, 5, 0], [9, 7, 4, 1], [78, 16, 3, 0]]);
 export const SPR_H_KOBRA = hurda(SPR_KOBRA, 21, [[60, 15, 5, 0], [9, 9, 4, 1], [84, 14, 3, 0]]);
+export const SPR_H_HUEY = hurda(SPR_HUEY, 23, [[66, 18, 6, 0], [8, 8, 4, 1], [86, 17, 3, 0]]);
 export const SPR_H_JEEP = hurda(SPR_JEEP, 15, [[55, 15 + JEEP_ANTEN, 5, 1], [30, 17 + JEEP_ANTEN, 3, 0], [9, 13 + JEEP_ANTEN, 3, 1]]);
 
 void ATES;

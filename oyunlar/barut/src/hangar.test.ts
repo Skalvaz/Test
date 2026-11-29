@@ -149,6 +149,34 @@ describe('hangar', () => {
     }
   });
 
+  it('nakliye helikopteri: üs ikmali yalnız geliştirmeyle ve üssün üstünde dururken onarır', () => {
+    for (const durum of ['yok', 'uzakta', 'ustunde'] as const) {
+      const k = bosKayit();
+      k.ap = 99999;
+      expect(heliAc(k, 'nakliye')).toBe(true);
+      expect(donanimKur(k).tur).toBe(4);
+      if (durum !== 'yok') expect(modAl(k, 'ikmal')).toBe(true);
+      const d = new Dunya(566, 75, donanimKur(k));
+      d.basla();
+      d.ara = 999;
+      d.siperCan = 50;
+      d.heli.can = 40;
+      const hx = durum === 'uzakta' ? 700 : 480;
+      for (let i = 0; i < 4 / ADIM; i++) {
+        d.heli.x = d.heli.hx = hx;
+        d.heli.vx = d.heli.vy = 0;
+        d.adim(ADIM);
+      }
+      if (durum === 'ustunde') {
+        expect(d.siperCan).toBeGreaterThan(58);
+        expect(d.heli.can).toBeGreaterThan(45);
+      } else {
+        expect(d.siperCan).toBe(50);
+        expect(d.heli.can).toBeLessThanOrEqual(40);
+      }
+    }
+  });
+
   it('eski kayıt (jet eklenmeden önce yazılmış) bozulmadan okunur', () => {
     const depo = new Map<string, string>();
     (globalThis as { localStorage?: unknown }).localStorage = {

@@ -4,7 +4,7 @@
  */
 import { Dunya, G } from './dunya';
 import { donanimKur, heliAc, heliSec, kayitOku, kayitYaz, kazanc, modAl } from './hangar';
-import { hangarCiz, type Bolge } from './hangarEkran';
+import { hangarCiz, hangarKaydirSinir, type Bolge } from './hangarEkran';
 import { EK, K, Sahne, bombaDugme, cepheDugme, hangarDugme, sesDugme, type Arayuz } from './sahne';
 import { Ses } from './ses';
 import { Tuval } from './tuval';
@@ -55,6 +55,9 @@ const ses = new Ses();
 /** Hangar: araştırma puanı, açılan helikopterler, alınan geliştirmeler (cihazda saklanır). */
 const kayit = kayitOku();
 let hangarBolgeleri: Bolge[] = [];
+/** Hangar kaydırması (piksel) ve sürüklemenin dokunuş sayılıp sayılmayacağı. */
+let hangarKaydir = 0;
+const hangarParmak = { basili: false, id: -1, y: 0, x0: 0, y0: 0, yol: 0 };
 const arayuz: Arayuz = { durum: 'baslik', ap: kayit.ap, kazanc: 0, rekor: rekorOku(), yeniRekor: false, sesAcik: true, duyuru: '', duyuruT: 9, sonucT: 0, ipucuT: 0 };
 /** `id`: helikopteri süren parmak. `t0`/`yol`: kısa dokunuşu sürüklemeden ayırmak için. */
 const parmak = { basili: false, x: 0, y: 0, id: -1, t0: 0, yol: 0, sonT: 0 };
@@ -147,11 +150,24 @@ kanvas.addEventListener('pointerdown', (e) => {
   }
   const icinde = (r: { x: number; y: number; w: number; h: number }): boolean => p.x >= r.x - 4 && p.x <= r.x + r.w + 4 && p.y >= r.y - 4 && p.y <= r.y + r.h + 4;
   if (arayuz.durum === 'hangar') {
-    hangarDokun(hangarBolgeleri.find(icinde)?.eylem ?? '');
+    // Kaydırma varsa dokunuş parmak kalkınca işlenir (sürükleme düğmeye basmasın)
+    if (hangarKaydirSinir > 0) {
+      hangarParmak.basili = true;
+      hangarParmak.id = e.pointerId;
+      hangarParmak.y = hangarParmak.y0 = p.y;
+      hangarParmak.x0 = p.x;
+      hangarParmak.yol = 0;
+      try {
+        kanvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* yoksa da olur */
+      }
+    } else hangarDokun(hangarBolgeleri.find(icinde)?.eylem ?? '');
     return;
   }
   if (arayuz.durum === 'baslik') {
     if (icinde(hangarDugme(ey, false))) {
+      hangarKaydir = 0;
       arayuz.durum = 'hangar';
       ses.dokun();
       return;
@@ -160,6 +176,7 @@ kanvas.addEventListener('pointerdown', (e) => {
   } else if (arayuz.durum === 'sonuc') {
     if (arayuz.sonucT > 1.2 && icinde(hangarDugme(ey, true))) {
       yeniDunya();
+      hangarKaydir = 0;
       arayuz.durum = 'hangar';
       ses.dokun();
     } else if (arayuz.sonucT > 1.6) basla();
@@ -196,6 +213,13 @@ kanvas.addEventListener('pointerdown', (e) => {
   parmak.yol = 0;
 });
 kanvas.addEventListener('pointermove', (e) => {
+  if (hangarParmak.basili && e.pointerId === hangarParmak.id) {
+    const p = ekrandan(e);
+    hangarParmak.yol += Math.abs(p.y - hangarParmak.y);
+    hangarKaydir = Math.max(0, Math.min(hangarKaydirSinir, hangarKaydir - (p.y - hangarParmak.y)));
+    hangarParmak.y = p.y;
+    return;
+  }
   if (!parmak.basili || e.pointerId !== parmak.id || arayuz.durum !== 'oyun') return;
   const p = ekrandan(e);
   // Göreli sürükleme: helikopter parmağın altında kalmaz.
@@ -212,6 +236,17 @@ kanvas.addEventListener('pointermove', (e) => {
   parmak.y = p.y;
 });
 const birak = (e: PointerEvent): void => {
+  if (hangarParmak.basili && e.pointerId === hangarParmak.id) {
+    hangarParmak.basili = false;
+    hangarParmak.id = -1;
+    // Parmak yerinden oynamadıysa dokunuştur
+    if (e.type === 'pointerup' && hangarParmak.yol < 8 && arayuz.durum === 'hangar') {
+      const x = hangarParmak.x0;
+      const y = hangarParmak.y0;
+      hangarDokun(hangarBolgeleri.find((r) => x >= r.x - 4 && x <= r.x + r.w + 4 && y >= r.y - 4 && y <= r.y + r.h + 4)?.eylem ?? '');
+    }
+    return;
+  }
   if (e.pointerId !== parmak.id) return;
   parmak.basili = false;
   parmak.id = -1;
@@ -219,6 +254,15 @@ const birak = (e: PointerEvent): void => {
 kanvas.addEventListener('pointerup', birak);
 kanvas.addEventListener('pointercancel', birak);
 kanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+kanvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (arayuz.durum !== 'hangar' || hangarKaydirSinir <= 0) return;
+    e.preventDefault();
+    hangarKaydir = Math.max(0, Math.min(hangarKaydirSinir, hangarKaydir + e.deltaY * 0.5));
+  },
+  { passive: false },
+);
 
 const tusla = (e: KeyboardEvent, bas: boolean): void => {
   const k = e.key;
@@ -347,7 +391,10 @@ function adimAt(dt: number): void {
 }
 
 function ciz(): void {
-  if (arayuz.durum === 'hangar') hangarBolgeleri = hangarCiz(tuval, kayit, dunya.zaman);
+  if (arayuz.durum === 'hangar') {
+    hangarKaydir = Math.max(0, Math.min(hangarKaydirSinir, hangarKaydir));
+    hangarBolgeleri = hangarCiz(tuval, kayit, dunya.zaman, hangarKaydir);
+  }
   else sahne.ciz(arayuz);
   tuval.sun(pikseller, dunya.parla * 0.5);
   ctx.putImageData(goruntu, 0, 0);

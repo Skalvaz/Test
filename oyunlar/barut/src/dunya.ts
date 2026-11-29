@@ -103,6 +103,8 @@ export interface Donanim {
   bombaDolum?: number;
   /** Roket salvosu: her dolumda art arda atılan roket sayısı (verilmezse 1). */
   roketSalvo?: number;
+  /** Üs ikmali: üssün üstünde yavaşça dururken saniyede onarılan üs canı; helikopter de aynı hızın 0,6 katıyla onarılır (verilmezse yok). */
+  ikmal?: number;
 }
 /** Testlerin ve eski dengenin donanımı (ağır saldırı helikopteri, geliştirmesiz). */
 export const VARSAYILAN_DONANIM: Donanim = { tur: 1, can: 100, hiz: 1, zirh: 0, topAra: 0.13, topArac: 0.5, topTank: 0.12, roket: 1.15, atgm: false, aam: false, bomba: 3 };
@@ -431,6 +433,9 @@ export class Dunya {
     gecis: 0 as -1 | 0 | 1, gecisX: 0, gecisT: 0,
   };
   siperCan = 100;
+  /** Üs ikmali sürüyor mu (çizim için; son ikmalden beri kalan süre). */
+  ikmalT = 0;
+  private ikmalSes = 0;
   /** `oran`: helikopterin ekrandaki yeri (0 sol … 1 sağ); bulunduğu cepheye göre yavaşça kayar. */
   kam = { x: SIPER_X - G / 2, oran: 0.5 };
 
@@ -1559,6 +1564,19 @@ export class Dunya {
     if (!this.oyunda || this.bitti || this.bitisNeden) return;
     h.top -= dt;
     h.roket -= dt;
+    // Üs ikmali: nakliye helikopteri üssün üstünde yavaşça durursa üs onarılır
+    this.ikmalT = Math.max(0, this.ikmalT - dt);
+    const ikmal = this.dn.ikmal ?? 0;
+    if (ikmal > 0 && this.oyunda && !h.olu && this.siperCan > 0 && (this.siperCan < 100 || h.can < h.enCan) && Math.abs(h.x - SIPER_X) < SIPER_YARI + 8 && Math.hypot(h.vx, h.vy) < 70) {
+      this.siperCan = Math.min(100, this.siperCan + ikmal * dt);
+      h.can = Math.min(h.enCan, h.can + ikmal * 0.6 * dt);
+      this.ikmalT = 0.25;
+      this.ikmalSes -= dt;
+      if (this.ikmalSes <= 0) {
+        this.ikmalSes = 0.7;
+        this.olaylar.push({ tip: 'tak' });
+      }
+    }
     const mx = h.x + h.yon * 14;
     const my = h.y + 6;
 

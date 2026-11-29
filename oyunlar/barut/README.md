@@ -14,7 +14,7 @@ zamanla zemine karışıp araziyi yükseltir.
 
 ![Ustalar yıkılan evi onarıyor](docs/ustalar.png)
 
-![Keşif, ağır saldırı ve saldırı helikopterleri; makineli cip ve hurdalar](docs/helikopterler.png)
+![Keşif, saldırı, nakliye ve ağır saldırı helikopterleri; makineli cip ve hurdalar](docs/helikopterler.png)
 
 ![Hangar](docs/hangar.png)
 
@@ -33,8 +33,9 @@ zamanla zemine karışıp araziyi yükseltir.
   dayanmışlardır. Oka dokun: helikopter o cepheye kendisi uçar.
 - **Hangar:** hafif bir keşif helikopteriyle başlarsın. Oynadıkça araştırma
   puanı (AP) birikir; roket yuvası, zırh, füzeler ve daha güçlü helikopter
-  AP ile açılır. Hattın sonunda dikey kalkışlı jet var: hızlı, ince zırhlı,
-  bol bombalı; salkım bomba yalnız onda.
+  AP ile açılır. Hat: keşif → saldırı (roket salvosu) → nakliye (üssün üstünde
+  durunca üssü ve kendini onarır) → ağır saldırı (güdümlü füzeler) → dikey
+  kalkışlı jet (hızlı, ince zırhlı, bol bombalı; salkım bomba).
 - **Sürükle:** helikopter parmağını izler (göreli; parmağın altında kalmaz).
 - **Silahlar kendi ateş eder:** top en yakın hedefe, roketler araçlara ve
   kalabalık piyadeye. Yaklaştıkça top daha isabetli.

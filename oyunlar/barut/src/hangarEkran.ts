@@ -11,7 +11,7 @@
  */
 import { HELILER, donanimKur, ozet, type Kayit } from './hangar';
 import { EK, HELI_CIZIM, type HeliCizim } from './sahne';
-import { SPR_ALOUETTE, SPR_HARRIER, SPR_HELI, SPR_KOBRA } from './sprite';
+import { SPR_ALOUETTE, SPR_HARRIER, SPR_HELI, SPR_HUEY, SPR_KOBRA } from './sprite';
 import { KAN, type Tuval, yaziGenislik } from './tuval';
 
 export interface Bolge {
@@ -23,7 +23,10 @@ export interface Bolge {
   eylem: string;
 }
 
-const SPR = [SPR_ALOUETTE, SPR_HELI, SPR_HARRIER, SPR_KOBRA];
+const SPR = [SPR_ALOUETTE, SPR_HELI, SPR_HARRIER, SPR_KOBRA, SPR_HUEY];
+
+/** Son çizimde içerik ekrana sığmadıysa kaydırılabilecek en çok piksel (sığdıysa 0). */
+export let hangarKaydirSinir = 0;
 const ZEMIN = 213;
 const KART = 255;
 const SOLUK = 85; // ikincil yazı: düz koyu gri
@@ -96,31 +99,28 @@ function cubuk(t: Tuval, x: number, y: number, oran: number): void {
   }
 }
 
-export function hangarCiz(t: Tuval, k: Kayit, zaman: number): Bolge[] {
+export function hangarCiz(t: Tuval, k: Kayit, zaman: number, kaydir = 0): Bolge[] {
   const b: Bolge[] = [];
   const H = t.h;
   t.kutu(0, 0, EK, H, ZEMIN);
   for (let i = 0; i < t.v.length; i++) t.v[i] = 0;
 
-  // Başlık şeridi: koyu zemin, beyaz yazı; sağda araştırma puanı rozeti
-  t.kutu(0, 0, EK, 46, 0);
-  t.yazi('HANGAR', 12, 11, { olcek: 5, ton: 255 });
-  const ap = `AP ${k.ap}`;
-  const aw = yaziGenislik(ap, 4) + 16;
-  t.kutu(EK - 10 - aw, 8, aw, 30, KART);
-  t.yazi(ap, EK - 18, 13, { olcek: 4, hiza: 1 });
-
   // Helikopter kartları. Yer varsa helikopter iki kat büyük çizilir: üstte ad,
   // solda helikopter, sağda çubuklar ve düğme.
   // Kart boyu ekrana göre: dört kart + beş geliştirme satırı sığmalı. İri
   // kartlar yalnız çok uzun ekranda; kısa ekranda kartlar sıkışır.
+  // Hiçbiri sığmıyorsa (kısa ekran, beş kart) içerik KAYAR: başlık ve alttaki
+  // düğmeler yerinde kalır, kartlar ve geliştirmeler aralarında sürüklenir.
   const kartSayisi = HELILER.filter((h) => !h.yakinda).length;
   const buyuk = H >= 54 + kartSayisi * 132 + 30 + 5 * 40 + 76;
-  const dar = !buyuk && H < 54 + kartSayisi * 86 + 30 + 5 * 34 + 76;
+  const sigar = H >= 54 + kartSayisi * 86 + 30 + 5 * 34 + 76;
+  const dar = !buyuk && !sigar && H >= 54 + kartSayisi * 76 + 30 + 5 * 30 + 76;
+  const kayar = !buyuk && !sigar && !dar;
   const KH = buyuk ? 126 : dar ? 72 : 80;
   const ARA = dar ? 4 : 6;
   const YH = 24;
-  let y = 54;
+  if (!kayar) kaydir = 0;
+  let y = 54 - kaydir;
   for (const h of HELILER) {
     if (h.yakinda) {
       t.kutu(8, y, EK - 16, YH, 170);
@@ -208,7 +208,7 @@ export function hangarCiz(t: Tuval, k: Kayit, zaman: number): Bolge[] {
   if (yaziGenislik(sec.ad, 2) < EK - 30 - yaziGenislik('GELİŞTİRMELER', 3)) t.yazi(sec.ad, EK - 12, y + 8, { olcek: 2, ton: 255, hiza: 1 });
   y += 30;
   const altY = H - 54;
-  const MH = Math.max(30, Math.min(58, Math.floor((altY - 22 - y) / Math.max(1, sec.modlar.length))));
+  const MH = kayar ? 44 : Math.max(30, Math.min(58, Math.floor((altY - 22 - y) / Math.max(1, sec.modlar.length))));
   const iri = MH >= 44;
   const dw = iri ? 104 : 88;
   for (const m of sec.modlar) {
@@ -241,7 +241,39 @@ export function hangarCiz(t: Tuval, k: Kayit, zaman: number): Bolge[] {
   }
 
   // Alt: ipucu ve düğmeler (OYNA vurgulu)
-  if (altY - y > 18) t.yazi('AP OYNADIKÇA KAZANILIR: SKOR / 8', EK / 2, altY - 15, { hiza: 0, olcek: 2, ton: SOLUK });
+  // Kaydırma sınırı; başlığın ve alt şeridin altında kalan düğmeler dokunulmaz
+  hangarKaydirSinir = kayar ? Math.max(0, y + kaydir - (altY - 22)) : 0;
+  for (let i = b.length - 1; i >= 0; i--) {
+    const orta = b[i].y + b[i].h / 2;
+    if (orta < 48 || orta > altY - 22) b.splice(i, 1);
+  }
+  // Alt şerit (kayan içeriğin üstüne): ipucu ve düğmeler
+  if (kayar) {
+    t.kutu(0, altY - 22, EK, H - altY + 22, ZEMIN);
+    t.kutu(0, altY - 23, EK, 1, 170);
+  }
+  if (kayar || altY - y > 18) t.yazi('AP OYNADIKÇA KAZANILIR: SKOR / 8', EK / 2, altY - 15, { hiza: 0, olcek: 2, ton: SOLUK });
+  // Başlık şeridi (kayan içeriğin üstüne): koyu zemin, beyaz yazı; sağda araştırma puanı rozeti
+  t.kutu(0, 0, EK, 46, 0);
+  if (kayar) t.kutu(0, 46, EK, 8, ZEMIN);
+  t.yazi('HANGAR', 12, 11, { olcek: 5, ton: 255 });
+  const ap = `AP ${k.ap}`;
+  const aw = yaziGenislik(ap, 4) + 16;
+  t.kutu(EK - 10 - aw, 8, aw, 30, KART);
+  t.yazi(ap, EK - 18, 13, { olcek: 4, hiza: 1 });
+  if (kayar) {
+    // Kaydırma çubuğu (sağ kenarda) ve aşağıda içerik kaldıysa yanıp sönen ok
+    const ust = 54;
+    const boy = altY - 22 - ust;
+    const toplam = boy + hangarKaydirSinir;
+    const tb = Math.max(24, Math.round((boy * boy) / toplam));
+    const ty = ust + Math.round(((boy - tb) * Math.min(kaydir, hangarKaydirSinir)) / Math.max(1, hangarKaydirSinir));
+    t.kutu(EK - 5, ust, 3, boy, 170);
+    t.kutu(EK - 5, ty, 3, tb, 0);
+    if (kaydir < hangarKaydirSinir - 4 && Math.floor(zaman * 2.5) % 2 === 0) {
+      for (let q = 0; q < 6; q++) t.kutu(EK / 2 - 6 + q, altY - 34 + q, 12 - q * 2, 1, 0);
+    }
+  }
   dugme(t, b, 10, altY, 104, 42, 'GERİ', 'geri');
   dugme(t, b, 126, altY, EK - 139, 42, 'OYNA', 'oyna', 1, 4);
   if (Math.floor(zaman * 2) % 2 === 0) t.kutu(126, altY + 38, EK - 139, 2, 255, KAN);
