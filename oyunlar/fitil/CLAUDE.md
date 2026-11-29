@@ -243,6 +243,22 @@ geçerli: kullanıcıyla, kod yorumlarında ve commit mesajlarında Türkçe.
   Engelli 8 bölüm, 12 menü ve `dil-tara` (60 ekran, 0 kalıntı) yeniden
   tarandı: kusur yok. Yazılım GL'de ağır bölümde giriş dalgası uzun sürer
   (kare başına dt ≤ 100 ms): ekran görüntüsünü ≥ 3 sn sonra al.
+  6. dalga (29 Kasım 2026, ürün sahibi "tutar mı?" ölçümünden sonra onayladı):
+  özensiz oyuncu için 5 → 6 zorluk sıçraması yumuşatıldı. b6 hamle 28 → 30,
+  hedef 33/33 → 31/31 (Acemi %56 → %79–83); b7 hamle 25 → 28 (%51 → %81–84);
+  b9 topla 42 → 39 + soğuma 4 → 5 (%44 → %68–69). Usta %100, süre ≥ 60 sn,
+  p90 ≤ 14. Yıldız eşikleri `kalibre` ile, mühürler 2000+ ve 5000+ kümelerinde
+  yeniden ölçüldü (9/9 bantta; b6 Usta mühürü "17 hamle kala kazan"). Tutmayan:
+  b8 (Acemi %39) — hedefi azaltmak süreyi < 60 sn yapıyor, soğuma 5 p90'ı 15'e
+  çıkarıyor; halkasız varyantta bile %54 (Acemi tek renkli `topla` hedefini ve
+  halkayı kovalamaz: insan için kötümser ölçü), dokunulmadı. b20 (Acemi %7–11):
+  hamle +1/+2 ve Körük 14 Usta'yı %86–92'ye çıkarıp bandı [65, 85] aşıyor,
+  dokunulmadı (4 kayıptan sonra Usta'nın Eli var). Tablet görünümü artık
+  `screen` yerine PENCERE ölçüsünden (`innerWidth/innerHeight`, etiket ilk
+  hâlindeyken): bölünmüş ekranda dar pencere küçülmez; yön değişiminde ve dış
+  genişlik > %10 değişince etiket sıfırlanıp iki kare sonra yeniden ölçülür.
+  İlk dakikalar ölçümü (8 bölüm): tahmini 16,5 dk, 36 araya giren öğe, 522
+  kelime; içerik 40 + 8 Usta (en büyük elde tutma riski).
 - Görsel dil: mevcut tasarım (gece kasabası, ahşap HUD, parlak kapsüller)
   korunur. Kullanıcı "Kibrit Kutusu" (matbaa baskısı) ve "Kesme Kâğıt"
   (origami) yönlerini reddetti, mevcut hâli daha güzel buldu (`docs/tasarim/`).

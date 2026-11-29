@@ -7,7 +7,7 @@
   "h": 9,
   "renkSayisi": 5,
   "esik": 4,
-  "hamle": 25,
+  "hamle": 28,
   "tohum": 7007,
   "yardim": 3,
   "ozelEsikleri": [6, 9, 0],
@@ -25,7 +25,7 @@
   ],
   "ipuclari": [{ "tetik": "baslangic", "metin": "Islak barut zincire girmez. Yanında patlat, kurusun." }],
   "botBandi": [92, 100],
-  "yildizEsikleri": [8100, 11000],
+  "yildizEsikleri": [8500, 11500],
   "esikKurali": "k24",
   "sonrakiTanitim": "Sıradaki: Halka!",
   "muhurler": [

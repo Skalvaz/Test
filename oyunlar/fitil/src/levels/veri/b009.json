@@ -11,7 +11,7 @@
   "tohum": 9009,
   "yardim": 3,
   "ozelEsikleri": [6, 9, 0],
-  "hedefler": [{ "tur": "aydinlat" }, { "tur": "topla", "renk": 0, "adet": 42 }],
+  "hedefler": [{ "tur": "aydinlat" }, { "tur": "topla", "renk": 0, "adet": 39 }],
   "duzen": [
     ". . . . . . .",
     ". . . . . . .",
@@ -35,9 +35,9 @@
     ]
   },
   "ipuclari": [{ "tetik": "baslangic", "metin": "Döşemelerin üstünde patlat, sokak aydınlansın." }],
-  "kurallar": { "soguma": 4 },
+  "kurallar": { "soguma": 5 },
   "botBandi": [92, 100],
-  "yildizEsikleri": [8100, 12200],
+  "yildizEsikleri": [8100, 11700],
   "esikKurali": "k24",
   "sonrakiTanitim": "Sıradaki: Çarşı Gecesi!",
   "muhurler": [

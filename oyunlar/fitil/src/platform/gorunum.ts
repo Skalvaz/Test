@@ -12,7 +12,8 @@
  *    telefon/tablet tarayıcısı). Çerçeve içinde (claude.ai) ve masaüstü
  *    tarayıcıda viewport meta zaten etkisizdir; oradaki tablet için
  *    `ui/yerlesim.ts` `hudOlcegi` HUD'u ayrıca büyütür.
- *  - Ekran dönünce yeniden hesaplanır.
+ *  - Ölçü pencereden alınır (bölünmüş ekranda küçük pencere büyütülmez ya da
+ *    az büyütülür); ekran dönünce ve pencere belirgin değişince yeniden hesaplanır.
  */
 
 export const TABLET_KISA_KENAR = 600;
@@ -60,17 +61,42 @@ export function tabletGorunumuKur(): void {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
     if (!meta) return;
     const ilk = meta.content;
+    /**
+     * Ölçü PENCERENİN kendisinden alınır (ekrandan değil): bölünmüş ekranda ya da
+     * küçük pencerede `screen` tam ekranı söyler, arayüz boş yere küçülürdü.
+     * Pencere ölçüsü yalnız görünüm etiketi ilk hâlindeyken (cihaz genişliği) doğrudur.
+     */
     const uygula = () => {
-      const kisa = Math.min(screen.width, screen.height);
-      const uzun = Math.max(screen.width, screen.height);
-      const yatay = typeof matchMedia === 'function' && matchMedia('(orientation: landscape)').matches;
-      const g = gorunumGenisligi(yatay ? uzun : kisa, kisa);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const kisa = Math.min(w, h);
+      const g = gorunumGenisligi(w, kisa);
       const icerik = g === null ? ilk : `width=${g}, viewport-fit=cover`;
       uygulanan = g === null ? 1 : tabletOlcegi(kisa);
       if (meta.content !== icerik) meta.content = icerik;
     };
+    /** Pencere değişti (döndürme, bölünmüş ekran): etiketi ilk hâline al, yerleşim oturunca yeniden ölç. */
+    let bekleyen = false;
+    const yenidenOlc = () => {
+      if (bekleyen) return;
+      bekleyen = true;
+      if (meta.content !== ilk) meta.content = ilk;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          bekleyen = false;
+          uygula();
+        }),
+      );
+    };
     uygula();
-    if (typeof matchMedia === 'function') matchMedia('(orientation: landscape)').addEventListener?.('change', uygula);
+    if (typeof matchMedia === 'function') matchMedia('(orientation: landscape)').addEventListener?.('change', yenidenOlc);
+    // Bölünmüş ekrana giriş/çıkış yönü değiştirmeyebilir: pencerenin dış genişliği belirgin değişince.
+    let disGenislik = window.outerWidth;
+    window.addEventListener('resize', () => {
+      const d = window.outerWidth;
+      if (d > 0 && disGenislik > 0 && Math.abs(d - disGenislik) / disGenislik > 0.1) yenidenOlc();
+      if (d > 0) disGenislik = d;
+    });
   } catch {
     /* görünüm ayarlanamadı: sayfa cihaz genişliğinde kalır */
   }
