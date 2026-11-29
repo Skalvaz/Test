@@ -764,6 +764,9 @@ export class Dunya {
    */
   private binayaGir(s: Asker): boolean {
     if (s.tip !== T_TUFEK && s.tip !== T_MAKINELI) return false;
+    // İlk dalga öğrenme dalgası: roketsiz keşif helikopteri dolu binayı yıkamaz,
+    // dalga 70 sn sınırına kadar kilitleniyordu (oynanış testinde görüldü)
+    if (this.dalga < 2) return false;
     for (let n = 0; n < this.binalar.length; n++) {
       const b = this.binalar[n];
       if (b.asker >= 3 || Math.abs(s.x - (b.x + b.kapi)) > 1.2) continue;

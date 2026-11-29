@@ -20,6 +20,8 @@ zamanla zemine karışıp araziyi yükseltir.
 
 ![Dikey kalkışlı jet ve hurdası](docs/jet.png)
 
+![Düşman helikopteri ve uçağı: önce (üstte) ve sonra](docs/dusman-hava.png)
+
 ![Patlama: önce (üstte) ve sonra](docs/efektler.png)
 
 ![Zemin sisi: önce (üstte) ve sonra](docs/sis.png)

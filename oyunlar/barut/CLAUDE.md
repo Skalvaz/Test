@@ -339,7 +339,9 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   öyle yıkılsın"). `binayaGir()`: koşan tüfekçi ya da makineli kapının
   (`kapi`) önünden geçerken %45 ihtimalle girer (kılığından, bina başına bir
   karar); en çok 3 kişi, bina %60'tan çok ayaktaysa ve atış penceresi
-  kaldıysa. İçeridekiler `dusmanSayisi()`na sayılır: dolu bina yıkılmadan
+  kaldıysa. İLK DALGADA kimse girmez (`dalga < 2`): roketsiz keşif
+  helikopteri dolu binayı yıkamıyor, dalga 70 sn sınırına kadar
+  kilitleniyordu (oynanış testinde skorun 20 sn hiç değişmemesinden görüldü). İçeridekiler `dusmanSayisi()`na sayılır: dolu bina yıkılmadan
   dalga bitmez (70 sn sınırı hariç). Çatının üstünde kişi sayısı kadar
   yanıp sönen kırmızı `!` çıkar.
 - USTALAR (kullanıcı fikri: "adamlar gelip binaları onarsa, tatlı
@@ -436,6 +438,17 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   yerlerini oku ve boyuna ölçüleri yayımlanmış boya göre düzelt (Alouette'te
   fotoğrafın boyu 0,68 kat kısaydı). Helikopterin isabet kutusu 57×24 piksel
   (`|dx| < 19`, `|dy| < 8` birim); yeni sprite'lar buna yakın kalmalı.
+- DÜŞMAN HAVA ARAÇLARI ölçüyle yeniden çizildi (kasım sonu): helikopter
+  Mi-24 (iki balon kabin AÇIK camlı, yüksek kabin, uzun ince bom, geriye
+  yatık dikme), uçak MiG-21 (ince uzun gövde, burun konisi ve sonda, iri
+  yatık dikme, ince delta kanat bandı). Ölçek ~5,4 piksel/m (oyuncununkiler
+  7): gerçekte daha büyük olan Mi-24 bizim ağır saldırıyla aynı boyda kalsın.
+  Düşman paleti: gövde T2, gölge T1, sırt T3 (ışık yukarıdan döngüsü), cam
+  T5; koyu gövdede cam açık olmazsa kabin seçilmiyor. Uçağın `JET_N.oy`
+  lüle satırıyla aynı olmalı (art yakıcı alevi merkez satırında çizilir).
+  TANK, UÇAKSAVAR, KAMYON ve NAKLİYE UÇAĞI hâlâ göz kararı: tank için inen
+  dosya (T72 crew.svg) perspektifli kesit çıktı, ölçü alınmaz; düz yan
+  görünüş çizimi bulunursa onlar da ölçülmeli.
 - Efekt denemesi: zaman serisi çek (0,02 … 1,2 sn), kareleri yan yana koy;
   tek kare yanıltır (0,4 sn'deki "ateş toplarından halka" tek karede
   görünmüyordu).

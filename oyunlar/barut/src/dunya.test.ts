@@ -255,8 +255,15 @@ describe('BARUT simülasyonu', () => {
     }
     expect(d.mermiler.filter((m) => m.tip === 2).length).toBe(0);
     expect(d.heli.can).toBe(100);
-    // Kapının sağından yürüyen tüfekçiler: bir kısmı girer, en çok 3
+    // İlk dalgada kimse girmez (öğrenme dalgası: keşif helikopteri binayı yıkamaz)
     d.heli.x = d.heli.hx = 200;
+    d.dalga = 1;
+    d.askerler.push({ x: b.x + b.kapi + 4, y: d.zemin, tip: 0, dost: false, durum: 0, t: 0, faz: 0, sayac: 99, hiz: 30, menzil: 40, nisanAci: 0, hedef: 0, yon: -1, kilik: 5, yukseklik: 0, seri: 0, rol: 0, atis: 0, engelli: false });
+    for (let i = 0; i < 1 / ADIM; i++) d.adim(ADIM);
+    expect(b.asker).toBe(0);
+    for (let i = d.askerler.length - 1; i >= 0; i--) if (!d.askerler[i].dost) d.askerler.splice(i, 1);
+    // Kapının sağından yürüyen tüfekçiler: bir kısmı girer, en çok 3
+    d.dalga = 2;
     for (let k = 0; k < 12; k++) {
       d.askerler.push({ x: b.x + b.kapi + 6 + k * 3, y: d.zemin, tip: 0, dost: false, durum: 0, t: 0, faz: 0, sayac: 99, hiz: 30, menzil: 40, nisanAci: 0, hedef: 0, yon: -1, kilik: k * 37 + 5, yukseklik: 0, seri: 0, rol: 0, atis: 0, engelli: false });
     }
@@ -275,6 +282,7 @@ describe('BARUT simülasyonu', () => {
     const d = new Dunya(566, 51);
     d.basla();
     d.ara = 999;
+    d.dalga = 2; // ilk dalgada binaya girilmez
     d.heli.x = d.heli.hx = 300;
     const b = d.binalar[2];
     const mx = b.x + 24;

@@ -540,33 +540,68 @@ export const SPR_HUEY = (() => {
   return b.bitir();
 })();
 
-/** Düşmanın nakliye-saldırı helikopteri. */
-export const DHELI_N = { ox: 44, oy: 14, direk: [41, 0], kuyruk: [4, 5], namlu: [89, 25] } as const;
+/**
+ * Düşmanın nakliye-saldırı helikopteri, Mi-24 çizgisinde. Oranlar özgür
+ * lisanslı üç görünüş çiziminin yan görünüşünden ölçüldü (örnek pikseli / 5;
+ * düşman araçları ~5,4 piksel/m, oyuncununkilerden küçük ölçekte: gerçekte
+ * 17,5 m'lik gövde ağır saldırı helikopterimizle aynı boyda kalsın diye).
+ * Burunda basamaklı İKİ balon kabin, arkalarında dik yükselen yüksek kabin
+ * ve üstünde motor kamburu (önde koyu toz süzgeci kubbesi), sırt geriye
+ * alçalır; gövdeden incelerek uzayan bom, geriye yatık dikme (rotor tepede),
+ * kuyruk dayaması; aşağı eğik kısa kanat, altında roket yuvası ve füze
+ * rayı; yarı gömülü ana teker; çene altında top tareti. Eski çizim göz
+ * kararıydı: kuyruk kısa ve kalındı, dikme küttü.
+ */
+export const DHELI_N = { ox: 56, oy: 14, direk: [65, 2], kuyruk: [8, 3], namlu: [100, 22] } as const;
 export const SPR_DHELI = (() => {
-  const b = new Boya(92, 31);
-  b.p([3, 10, 34, 11, 34, 18, 18, 16, 3, 13], T2);
-  b.p([0, 1, 6, 1, 12, 10, 4, 13, 0, 9], T2);
-  b.k(10, 12, 10, 2, T2);
-  b.p([30, 8, 52, 6, 62, 7, 68, 10, 76, 12, 86, 17, 87, 20, 80, 23, 36, 24, 30, 19], T2); // gövde
-  b.p([35, 3, 54, 3, 60, 7, 33, 8], T1); // motor kamburu
-  b.k(39, 0, 5, 3, T1);
-  b.p([44, 17, 58, 17, 56, 22, 46, 25], T1); // aşağı eğik kanat
-  b.k(42, 24, 13, 3, T1); // roket yuvası
-  b.o(49, 28, 2.2, T1).o(73, 28, 2, T1);
-  b.k(82, 22, 4, 3, T1);
+  const W = 101;
+  const b = new Boya(W, 28);
+  // Gövde + bom + dikme tek parça
+  b.p([96, 21, 95, 18, 94, 16, 91, 15, 88, 15, 87, 14, 85, 12, 83, 11, 80, 12, 80, 9, 79, 8, 73, 8, 72, 6, 60, 6, 55, 7, 49, 9, 47, 10, 18, 11, 12, 5, 8, 2, 7, 1, 2, 1, 10, 12, 15, 13, 37, 17, 44, 18, 51, 21, 56, 23, 86, 23, 92, 24, 96, 23], T2);
+  // Aşağı eğik kısa kanat, roket yuvası
+  b.p([62, 12, 56, 11, 54, 13, 55, 16, 62, 16], T1);
+  b.k(51, 16, 12, 3, T1);
+  // Çene tareti, burun tekeri yuvası, ana teker
+  b.k(87, 24, 4, 3, T1);
+  b.k(76, 23, 4, 2, T1);
+  b.o(54, 21.5, 2, T1);
+  // Direk
+  b.k(64, 2, 2, 4, T1);
   b.kenar();
-  // Çift balon kabin
-  b.o(69, 9, 4.2, M).o(69, 9, 3.2, T4).o(78, 13, 4.2, M).o(78, 13, 3.2, T4);
-  b.n(68, 7, B).n(77, 11, B).n(67, 8, B);
-  b.k(45, 11, 3, 3, T4).k(50, 11, 3, 3, T4).k(55, 11, 3, 3, T4); // kabin pencereleri
-  b.c(44, 10, 58, 10, T1).c(44, 15, 58, 15, T1);
-  b.o(58, 5, 1.6, M).o(54, 5, 1.6, M); // hava girişleri
-  b.k(34, 5, 3, 2, M); // egzoz
-  b.o(38, 16, 3, T1, 2).o(64, 19, 4, T1, 2).o(24, 13, 3, T1, 1.5); // kamuflaj
-  b.c(85, 24, 89, 25, M);
-  b.c(49, 25, 49, 26, M).c(73, 24, 73, 26, M);
-  b.k(8, 11, 2, 3, B);
-  b.c(45, 25, 54, 25, M).n(55, 24, B).n(55, 26, B);
+  // Işık yukarıdan: sırt bir kademe açık, karın bir kademe koyu
+  for (let x = 12; x < 96; x++) {
+    for (let y = 1; y < 27; y++) {
+      if (b.d[y * W + x] !== T2 + 1) continue;
+      if (b.d[(y - 1) * W + x] === M + 1) b.n(x, y, T3);
+      else if (b.d[(y + 1) * W + x] === M + 1 && y > 14) b.n(x, y, T1);
+    }
+  }
+  // İki balon kabin: açık cam, koyu çerçeve, parlama
+  b.p([95, 19, 94, 17, 92, 16, 89, 16, 88, 17, 91, 20, 94, 20], T5);
+  b.p([87, 14, 85, 12, 83, 12, 81, 13, 81, 15, 86, 16], T5);
+  b.c(95, 20, 91, 20, M).c(91, 20, 88, 17, M).c(86, 16, 81, 15, M).c(81, 15, 81, 13, M);
+  b.c(92, 17, 90, 17, B).c(84, 13, 83, 13, B).c(93, 19, 92, 19, T3).c(85, 15, 84, 15, T3);
+  // Yüksek kabin: kapı çerçevesi, dört pencere
+  b.c(74, 12, 74, 20, T1).c(67, 12, 67, 20, T1).c(63, 20, 90, 20, T1);
+  b.k(71, 13, 2, 3, T5).k(68, 13, 2, 3, T5).k(64, 13, 2, 3, T5).k(61, 13, 2, 3, T5);
+  // Motor kamburu: toz süzgeci kubbesi, egzoz, panel çizgisi
+  b.o(68.5, 9, 1.9, M).n(68, 8, T4).n(69, 8, T3);
+  b.k(50, 9, 3, 2, M);
+  b.c(54, 8, 63, 8, T1);
+  // Roket yuvası ve füze rayı
+  b.c(63, 16, 63, 18, M).n(62, 17, T4).c(52, 16, 61, 16, T3).c(52, 19, 64, 19, M);
+  // Teker göbeği, burun tekeri
+  b.n(54, 21, T4).o(78, 24.5, 1.2, M);
+  // Top namlusu
+  b.c(91, 25, 96, 23, M).c(96, 22, 100, 22, M);
+  // Bom: antenler, perçinler, kamuflaj lekeleri
+  b.c(40, 9, 39, 7, M).c(33, 9, 32, 7, M);
+  b.o(30, 13, 3, T1, 1.2).o(82, 20, 3, T1, 1.3);
+  b.n(24, 12, T3).n(36, 14, T3);
+  // Dikme: kuyruk rotoru göbeği; yatay denge, kuyruk dayaması
+  b.k(7, 2, 2, 2, M).n(8, 3, T4);
+  b.c(15, 12, 20, 12, M);
+  b.c(14, 14, 12, 17, M).c(12, 17, 11, 17, M);
   return b.bitir();
 })();
 
@@ -666,24 +701,57 @@ export const SPR_KAMYON = (() => {
   return b.bitir();
 })();
 
-/** Delta kanatlı av uçağı. */
-export const JET_N = { ox: 46, oy: 11, lule: [2, 11] } as const;
+/**
+ * Düşmanın av uçağı, MiG-21 çizgisinde. Oranlar kamu malı üç görünüş
+ * çiziminin yan görünüşünden ölçüldü (örnek pikseli / 3,8): puro gibi ince
+ * uzun gövde, burunda hava alığı ve içinden çıkan sivri koni, burnun üstünde
+ * uzun sonda, öne yakın küçük kabin, kabinden dikmeye uzanan sırt çizgisi,
+ * çok geriye yatık İRİ dikme (ucu lüleyi aşar), orta hizada ince delta kanat,
+ * sivri yatay kuyruk, karın yüzgeci, karında yakıt tankı. `lule`: art yakıcı
+ * alevinin çıktığı yer (dönme merkeziyle aynı satırda).
+ */
+export const JET_N = { ox: 47, oy: 14, lule: [5, 14] } as const;
 export const SPR_JET = (() => {
-  const b = new Boya(92, 22);
-  b.p([5, 8, 62, 7, 76, 9, 84, 11, 76, 13, 62, 14, 5, 14], T2); // ince gövde
-  b.p([28, 7, 58, 7, 62, 5, 44, 4], T2); // sırt
-  b.p([4, 8, 9, 0, 17, 0, 28, 8], T2); // dikey kuyruk
-  b.p([26, 12, 52, 12, 36, 20, 25, 20], T1); // delta kanat
-  b.p([4, 11, 14, 11, 8, 17, 2, 17], T1); // yatay kuyruk
-  b.p([10, 14, 22, 14, 15, 18], T1); // karın yüzgeci
+  const W = 94;
+  const b = new Boya(W, 23);
+  // Gövde
+  b.p([85, 14, 78, 13, 72, 12, 70, 11, 67, 10, 65, 9, 31, 9, 7, 10, 6, 12, 6, 16, 8, 18, 33, 20, 71, 20, 78, 20, 85, 19], T2);
+  // Dikme: çok geriye yatık, iri
+  b.p([31, 9, 21, 5, 13, 2, 11, 1, 1, 1, 8, 10], T2);
+  // Karın yüzgeci, karın tankı
+  b.p([31, 20, 28, 22, 11, 19, 10, 18], T1);
+  b.o(46, 20.5, 11, T1, 1.3);
   b.kenar();
-  b.p([58, 7, 63, 4, 69, 5, 73, 8], T4);
-  b.c(58, 7, 63, 4, M).c(63, 4, 69, 5, M).c(69, 5, 73, 8, M).c(65, 4, 66, 8, M).n(62, 6, B);
-  b.c(77, 9, 77, 13, M).p([78, 10, 86, 11, 78, 12], M).c(86, 11, 90, 10, M); // giriş konisi, pitot
-  b.k(2, 9, 3, 5, T1).c(2, 9, 2, 13, M); // lüle
-  b.c(10, 11, 56, 11, T1).c(30, 9, 30, 13, T1).c(48, 9, 48, 13, T1);
-  b.k(11, 3, 3, 3, B);
-  b.c(28, 19, 42, 19, M).n(43, 19, B).c(28, 18, 28, 20, M); // kanat altı füze
+  // Işık yukarıdan: sırt bir kademe açık, karın bir kademe koyu
+  for (let x = 6; x < 86; x++) {
+    for (let y = 1; y < 22; y++) {
+      if (b.d[y * W + x] !== T2 + 1) continue;
+      if (b.d[(y - 1) * W + x] === M + 1) b.n(x, y, T3);
+      else if (b.d[(y + 1) * W + x] === M + 1 && y > 15) b.n(x, y, T1);
+    }
+  }
+  // Delta kanat (yandan ince koyu bant), sivri yatay kuyruk
+  b.p([62, 14, 33, 14, 31, 16, 58, 16], T1);
+  b.c(62, 14, 33, 14, M).c(58, 16, 31, 16, M);
+  b.p([13, 11, 5, 10, 4, 11, 6, 12, 13, 12], T1);
+  b.c(13, 11, 5, 10, M);
+  // Kabin: açık cam, koyu çerçeve, ortada dikme
+  b.p([71, 12, 69, 11, 67, 10, 65, 10, 62, 10, 62, 12, 70, 13], T5);
+  b.c(71, 13, 62, 13, M).c(67, 10, 66, 12, M).n(69, 11, B).n(64, 11, T3);
+  // Sırt anteni, burun sondası
+  b.c(61, 8, 59, 6, M);
+  b.c(79, 13, 92, 13, M);
+  // Hava alığı halkası, burun panelleri
+  // Burun konisi: hava alığından çıkan sivri uç (kenarsız, yoksa küt kutu oluyor)
+  b.k(86, 16, 3, 2, T1).c(86, 15, 89, 16, M).c(86, 18, 89, 17, M).n(89, 16, T1).n(90, 16, M).n(90, 17, M);
+  b.c(85, 14, 85, 19, M).k(78, 16, 2, 2, T1).n(82, 17, T1).n(81, 17, T1).k(63, 16, 2, 2, T1);
+  // Lüle: koyu halka, içi karanlık
+  b.k(6, 12, 2, 5, T1).c(6, 12, 6, 16, M);
+  // Gövde panel çizgileri, dikmede ön kenar ışığı ve kapak
+  b.c(49, 10, 49, 13, T1).c(31, 10, 31, 13, T1).c(20, 11, 20, 17, T1);
+  b.c(29, 9, 14, 3, T3).k(12, 6, 3, 2, T1);
+  // Kanat altı füze: gövde, burun, kanatçık
+  b.c(41, 18, 53, 18, M).n(54, 18, T4).c(41, 17, 41, 19, M);
   return b.bitir();
 })();
 
@@ -1158,8 +1226,8 @@ function hurda(s: Sprite, tohum: number, delikler: [number, number, number, numb
 export const SPR_H_TANK = hurda(SPR_TANK, 3, [[45, 4, 7, 1], [22, 12, 3, 0], [63, 11, 2, 0]]);
 export const SPR_H_UCAKSAVAR = hurda(SPR_UCAKSAVAR, 5, [[34, 3, 7, 1], [56, 10, 3, 0]]);
 export const SPR_H_KAMYON = hurda(SPR_KAMYON, 7, [[24, 5, 8, 1], [63, 11, 3, 0], [40, 14, 2, 0]]);
-export const SPR_H_DHELI = hurda(SPR_DHELI, 9, [[52, 13, 5, 0], [84, 19, 5, 1], [18, 13, 2, 0]]);
-export const SPR_H_JET = hurda(SPR_JET, 11, [[42, 10, 4, 0], [88, 11, 6, 1]]);
+export const SPR_H_DHELI = hurda(SPR_DHELI, 9, [[64, 14, 5, 0], [90, 19, 4, 1], [24, 12, 2, 0]]);
+export const SPR_H_JET = hurda(SPR_JET, 11, [[45, 13, 4, 0], [86, 16, 5, 1]]);
 export const SPR_H_HELI = hurda(SPR_HELI, 13, [[58, 22, 5, 0], [6, 10, 4, 1], [80, 16, 3, 0]]);
 export const SPR_H_ALOUETTE = hurda(SPR_ALOUETTE, 17, [[46, 12, 4, 0], [9, 9, 3, 1], [66, 12, 3, 0]]);
 export const SPR_H_HARRIER = hurda(SPR_HARRIER, 19, [[46, 19, 5, 0], [9, 7, 4, 1], [78, 16, 3, 0]]);
