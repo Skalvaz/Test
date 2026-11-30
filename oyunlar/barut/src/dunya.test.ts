@@ -532,6 +532,44 @@ describe('BARUT simülasyonu', () => {
     expect(sag).toBeLessThan(32);
   });
 
+  it('paraşütçü: serbest düşüş, açılma, yırtılan paraşüt', () => {
+    type P = { dost: boolean; durum: number; seri: number; x: number; y: number; pvy?: number };
+    const d = new Dunya(566, 33);
+    const ic = d as unknown as { dogur(tip: number, sira: number, yan: number): void; askerler: P[]; kuyruk: unknown[] };
+    d.basla();
+    ic.kuyruk.length = 0;
+    ic.askerler = ic.askerler.filter((s) => s.dost);
+    d.heli.x = 300;
+    ic.dogur(13, 0, 1);
+    const inen = (): P[] => ic.askerler.filter((s) => !s.dost && s.durum === 4);
+    // İlk atlayan önce serbest düşer (hızlanır), sonra paraşütü açılır ve yavaşlar
+    let enHiz = 0;
+    for (let i = 0; i < 12 / ADIM && !inen().some((s) => s.seri === 1 && (s.pvy ?? 99) < 40); i++) {
+      ic.kuyruk.length = 0;
+      d.adim(ADIM);
+      for (const s of inen()) if (s.seri === 0) enHiz = Math.max(enHiz, s.pvy ?? 0);
+    }
+    expect(enHiz).toBeGreaterThan(60);
+    const s = inen().find((o) => o.seri === 1)!;
+    expect(s).toBeTruthy();
+    // Uzağındaki patlama dokunmaz, havadaki asker yere ışınlanmaz
+    const y0 = s.y;
+    d.patlat(s.x + 60, s.y, 20, true, 4);
+    expect(s.durum).toBe(4);
+    expect(s.seri).toBe(1);
+    expect(Math.abs(s.y - y0)).toBeLessThan(1);
+    // Kubbesinin yanındaki patlama paraşütü yırtar: hızlanarak düşer ve yere çakılıp ölür
+    const once = d.olu.piyade;
+    d.patlat(s.x + 20, s.y - 36, 16, true, 4);
+    expect(s.seri).toBe(3);
+    for (let i = 0; i < 6 / ADIM && ic.askerler.includes(s); i++) {
+      ic.kuyruk.length = 0;
+      d.adim(ADIM);
+    }
+    expect(ic.askerler.includes(s)).toBe(false);
+    expect(d.olu.piyade).toBeGreaterThan(once);
+  });
+
   it('paraşütçü uçağı dört asker bırakır; süzülerek inip yürürler', () => {
     type Ic = {
       dogur(tip: number, sira: number, yan: number): void;

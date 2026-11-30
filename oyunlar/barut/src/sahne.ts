@@ -1699,23 +1699,152 @@ export class Sahne {
    * Düşman paraşütü: koyu dilimli kubbe (sandığınki açık renk), ipler omuza
    * iner; kubbe inişle birlikte hafif sallanır. Asker `adam()` ile altına çizilir.
    */
-  private parasut(s: Asker): void {
+  /**
+   * Paraşüt kubbesi: `ac` 0–1 açıklık (0 ince flama, 1 tam kubbe), `egim`
+   * kubbenin yana kayması. Dilimli, tepesi açık renk, eteği dalgalı. Alt
+   * kenarının ortası (x, alt).
+   */
+  private kubbe(x: number, alt: number, ac: number, egim: number, nefes: number): number {
     const t = this.t;
-    const x = this.X(s.x);
-    if (x < -30 || x > EK + 30) return;
-    const y = this.Y(s.y);
-    const sal = Math.round(Math.sin(s.t * 1.6 + s.faz) * 2);
-    const R = 14;
-    const alt = y - 40;
+    const R = Math.max(2, Math.round((3 + 11 * ac) * (1 + nefes * 0.04)));
+    const boy = 0.35 + 0.5 * ac;
     for (let k = -R; k <= R; k++) {
-      const ust = Math.round(alt - Math.sqrt(R * R - k * k) * 0.8);
-      const dilim = Math.floor((k + R) / 5.8) % 2 === 0;
-      for (let f = ust + 1; f < alt; f++) t.nokta(x + sal + k, f, f === ust + 1 ? 170 : dilim ? 128 : 85);
-      t.nokta(x + sal + k, ust, 0);
-      // Etek dalgalı: dilim aralarında bir piksel yukarı
-      t.nokta(x + sal + k, alt - (Math.abs(k) % 6 === 3 ? 1 : 0), 0);
+      const ust = Math.round(alt - Math.sqrt(R * R - k * k) * boy - 1);
+      const px = Math.round(x + k + (egim * (alt - ust)) / 12);
+      // Altı dilim: koyu ve orta ton dönüşümlü
+      const dilim = Math.floor(((k + R) * 6) / (2 * R + 1)) % 2 === 0;
+      for (let f = ust + 1; f < alt; f++) t.nokta(Math.round(x + k + (egim * (alt - f)) / 12), f, f <= ust + 2 ? 170 : dilim ? 128 : 85);
+      t.nokta(px, ust, 0);
+      // Etek dalgalı: dilim ortasında bir piksel yukarı
+      const dalga = R > 5 && Math.abs(((k + R) * 6) % (2 * R + 1)) > R ? 1 : 0;
+      t.nokta(x + k, alt - dalga, 0);
     }
-    for (const k of [-R, -7, 0, 7, R]) t.cizgi(x + sal + k, alt, x + Math.sign(k) * 2, y - 19, 0);
+    if (ac > 0.8) t.kutu(Math.round(x + (egim * R * boy) / 12) - 1, Math.round(alt - R * boy - 1), 3, 1, 0); // tepe deliği
+    return R;
+  }
+
+  /**
+   * Paraşütçü (durum `PARASUT`). Evre `seri`: 0 serbest düşüş (kollar bacaklar
+   * açık, döner), 1 açık paraşüt (flama → kubbe; asker askı noktasından sarkaç
+   * gibi sallanır, kollar kolonlarda, yere yaklaşınca dizlerini çeker), 2 yerde
+   * yuvarlanıp kalkar, 3 yırtık paraşüt (flama gibi çırpınır, asker çırpınır).
+   */
+  private parasutcu(s: Asker): void {
+    const t = this.t;
+    const d = this.d;
+    const x = this.X(s.x);
+    if (x < -40 || x > EK + 40) return;
+    const y = this.Y(s.y);
+    const kl = s.kilik;
+    const baslik = kl & 3;
+    if (s.seri === 2) {
+      // Yuvarlanma: önce top gibi büzülür, sonra dizinin üstünde doğrulur
+      const u = Math.min(1, s.t / 0.55);
+      if (u < 0.55) {
+        const a = u * 9 * s.yon;
+        const cx = x + Math.round(u * 8 * s.yon);
+        t.daire(cx, y - 5, 4.2, 0);
+        t.cizgi(cx, y - 5, cx + Math.cos(a) * 6, y - 5 + Math.sin(a) * 6, 0);
+        t.cizgi(cx, y - 5, cx - Math.cos(a) * 5, y - 5 - Math.sin(a) * 5, 0);
+        this.sapka(Math.round(cx + Math.sin(a) * 4), Math.round(y - 6 - Math.cos(a) * 3), s.yon, baslik, false);
+      } else {
+        const cx = x + 4 * s.yon;
+        const kalk = Math.round((u - 0.55) * 14);
+        this.uzuv(cx, y - 6 - kalk, cx + s.yon * 4, y, s.yon * 2, -3);
+        this.uzuv(cx, y - 6 - kalk, cx - s.yon * 6, y, -s.yon, 2);
+        t.kalin(cx, y - 6 - kalk, cx + s.yon, y - 13 - kalk, 0);
+        this.sapka(cx + s.yon * 2, y - 17 - kalk, s.yon, baslik, false);
+        this.uzuv(cx + s.yon, y - 12 - kalk, cx + s.yon * 6, y - 8 - kalk, 0, 2);
+        t.cizgi(cx - s.yon * 2, y - 7 - kalk, cx + s.yon * 9, y - 10 - kalk, 0);
+      }
+      return;
+    }
+    if (s.seri === 0) {
+      // Serbest düşüş: karnı yere dönük, kollar bacaklar açık; hafifçe yalpalar
+      const a = Math.sin(s.t * 9 + s.faz) * 0.35 + (s.pvx ?? 0) * 0.006;
+      const c = Math.cos(a);
+      const sn = Math.sin(a);
+      const cx = x;
+      const cy = y - 9;
+      const P = (ux: number, uy: number): [number, number] => [cx + ux * c - uy * sn, cy + ux * sn + uy * c];
+      const [ax, ay] = P(-4, 0);
+      const [bx, by] = P(4, 0);
+      t.kalin(ax, ay, bx, by, 0);
+      for (const [ux, uy, kx] of [[-10, -4, -4], [-9, 4, -4], [9, -5, 4], [10, 3, 4]] as const) {
+        const [ex, ey] = P(ux, uy);
+        const [kx0, ky0] = P(kx, 0);
+        t.cizgi(kx0, ky0, ex, ey, 0);
+      }
+      const [hx, hy] = P(0, -4);
+      this.sapka(Math.round(hx), Math.round(hy), s.yon, baslik, false);
+      // Sırt çantasından çıkan çekme ipi
+      const [sx, sy] = P(0, -2);
+      t.cizgi(sx, sy, sx - (s.pvx ?? 0) * 0.12, sy - 9 - s.t * 10, 85);
+      return;
+    }
+    // Sarkaç: açılma sarsıntısı sönerek sürer, üstüne hafif bir salınım biner
+    const sal = s.seri === 3 ? Math.sin(s.t * 14 + s.faz) * 0.5 : 0.55 * Math.exp(-s.t * 0.55) * Math.sin(s.t * 3.1) + 0.1 * Math.sin(s.t * 1.5 + s.faz);
+    // Askı noktası (kolonların birleştiği yer) askerin 26 piksel üstünde
+    const ax = x;
+    const ay = y - 30;
+    const c = Math.cos(sal);
+    const sn = Math.sin(sal);
+    /** Askı noktasından `u` piksel aşağıda, `v` piksel yanda (sallanan eksende). */
+    const P = (v: number, u: number): [number, number] => [ax + v * c - u * sn, ay + v * sn + u * c];
+    if (s.seri === 3) {
+      // Yırtık kubbe: yukarıda çırpınan bez şeridi
+      let px = ax;
+      let py = ay;
+      for (let k = 1; k <= 7; k++) {
+        const nx2 = ax + Math.sin(s.t * 16 + k * 1.1 + s.faz) * (1 + k * 0.7);
+        const ny2 = ay - k * 4;
+        t.kalin(px, py, nx2, ny2, k % 2 ? 85 : 128);
+        t.cizgi(px - 1, py, nx2 - 1, ny2, 0);
+        px = nx2;
+        py = ny2;
+      }
+    } else {
+      // Kubbe: önce flama (0–0,25 sn), sonra şişer; salınımın tersine yatar
+      const ac = Math.min(1, Math.max(0, (s.t - 0.12) / 0.5));
+      const yuk = 22 - 8 * (1 - ac) * (1 - ac) + (ac < 1 ? 10 * (1 - ac) : 0);
+      const kx = Math.round(ax - sal * 10);
+      const alt = Math.round(ay - yuk + 12 + (1 - ac) * 2);
+      const R = this.kubbe(kx, alt, ac, -sal * 6, Math.sin(d.zaman * 5 + s.faz));
+      // Kolonlar: etekten askı noktasına
+      for (const k of ac > 0.6 ? [-1, -0.5, 0, 0.5, 1] : [-1, 0, 1]) t.cizgi(kx + k * R, alt, ax + k * 2, ay, 0);
+    }
+    // Gövde: omuzlar askının 5, kalça 13 piksel altında
+    const [ox, oy] = P(0, 5);
+    const [kx2, ky2] = P(0, 13);
+    t.kalin(ox, oy, kx2, ky2, 0);
+    const [hx, hy] = P(0, 1);
+    // Bacaklar: gövdeden biraz geç sallanır; yere yaklaşınca dizler çekilir, yırtıkken çırpınır
+    const yer = this.Y(d.yolY(s.x));
+    const cek = s.seri === 1 ? Math.max(0, Math.min(1, 1 - (yer - y) / 34)) : 0;
+    const cirp = s.seri === 3 ? Math.sin(s.t * 18 + s.faz) * 4 : 0;
+    const gec = -sal * 4;
+    for (const yan of [-1, 1]) {
+      const [fx, fy] = P(yan * 2 + gec + cek * 4 * s.yon + cirp * yan, 22 - cek * 3);
+      this.uzuv(kx2, ky2, fx, fy, cek * 3 * s.yon + yan * 0.5, 0);
+      t.nokta(fx + s.yon, fy, 0);
+    }
+    // Kollar: kolonları tutar (yırtıkken havada çırpınır)
+    for (const yan of [-1, 1]) {
+      if (s.seri === 3) {
+        const [ex, ey] = P(yan * 7, -2 + Math.sin(s.t * 20 + yan + s.faz) * 4);
+        this.uzuv(ox, oy + 1, ex, ey, yan, 1);
+      } else {
+        const [ex, ey] = P(yan * 2, -1);
+        this.uzuv(ox, oy + 1, ex, ey, yan * 2.5, 1);
+      }
+    }
+    // Göğüste çapraz asılı tüfek, sırtta çanta
+    const [t0x, t0y] = P(-3 * s.yon, 12);
+    const [t1x, t1y] = P(4 * s.yon, 4);
+    t.cizgi(t0x, t0y, t1x, t1y, 0);
+    const [cx2, cy2] = P(-2 * s.yon, 7);
+    t.kutu(Math.round(cx2) - 1, Math.round(cy2) - 1, 3, 4, 0);
+    this.sapka(Math.round(hx), Math.round(hy), s.yon, baslik, false);
   }
 
   private adam(s: Asker): void {
@@ -1932,8 +2061,8 @@ export class Sahne {
 
   private askerler(): void {
     for (const s of this.d.askerler) {
-      if (s.durum === PARASUT) this.parasut(s);
-      this.adam(s);
+      if (s.durum === PARASUT) this.parasutcu(s);
+      else this.adam(s);
     }
   }
 
@@ -2327,19 +2456,22 @@ export class Sahne {
       } else if (tip === P_KOVAN) {
         t.cizgi(x, y, x + 1, y + 1, 85);
       } else if (tip === P_PARASUT) {
-        // Sahipsiz paraşüt: kubbe söner (daralır, basıklaşır), ipler boşta sallanır
-        const k = Math.min(1, p.omur / Math.min(1.4, p.omur0));
-        const R = Math.max(4, Math.round(14 * (0.45 + 0.55 * k)));
-        const alt = Math.round(y);
-        for (let m = -R; m <= R; m++) {
-          const ust = Math.round(alt - Math.sqrt(R * R - m * m) * (0.35 + 0.45 * k));
-          const dilim = Math.floor((m + R) / 5.8) % 2 === 0;
-          for (let f = ust + 1; f < alt; f++) t.nokta(x + m, f, f === ust + 1 ? 170 : dilim ? 128 : 85);
-          t.nokta(x + m, ust, 0);
-          t.nokta(x + m, alt, 0);
+        if (p.donus === 1) {
+          // Yere serilmiş bez yığını: basık, kıvrımlı; son yarım saniyede yanıp söner
+          if (p.omur < 0.5 && Math.floor(d.zaman * 10) % 2 === 0) continue;
+          const yy = Math.round(y);
+          for (let m = -11; m <= 11; m++) {
+            const h = Math.round(2 + Math.abs(Math.sin(m * 0.7 + p.aci)) * 2.5 - Math.abs(m) * 0.12);
+            for (let f = 0; f < h; f++) t.nokta(x + m, yy - f, f === h - 1 ? 0 : Math.floor((m + 11) / 4) % 2 ? 128 : 85);
+          }
+          t.cizgi(x - 11, yy, x + 11, yy, 0);
+          continue;
         }
+        // Sahipsiz paraşüt: kubbe söner (daralır, basıklaşır, yana yatar), ipler boşta sallanır
+        const k = Math.min(1, p.omur / Math.min(1.4, p.omur0));
+        const R = this.kubbe(x, Math.round(y), 0.3 + 0.7 * k, p.vx * 0.4, 0);
         const sal = Math.sin(p.omur * 7 + p.aci) * 3;
-        for (const m of [-R, 0, R]) t.cizgi(x + m, alt, x + m * 0.4 + sal, alt + 10 + 6 * k, 0);
+        for (const m of [-R, 0, R]) t.cizgi(x + m, Math.round(y), x + m * 0.4 + sal, Math.round(y) + 10 + 6 * k, 0);
       } else if (tip === P_KULE) {
         if (p.omur < 1 && Math.floor(d.zaman * 10) % 2 === 0) continue;
         t.cizDon(SPR_KULE, x, y - 5, p.aci, false);
@@ -2529,7 +2661,8 @@ export class Sahne {
     // Uçak uyarısı: geleceği yükseklikte, geldiği kenarda
     if (d.jetUyari > 0 && Math.floor(d.zaman * 8) % 2 === 0) {
       const sagdan = d.jetUyariYan > 0;
-      t.yazi(sagdan ? '< UÇAK' : 'UÇAK >', sagdan ? EK - 10 : 10, this.Y(d.jetUyariY) - 8, { hiza: sagdan ? 1 : -1, olcek: 3, kenar: 255, vurgu: KAN });
+      const ad = d.jetUyariTur === 1 ? 'PARAŞÜTÇÜ' : 'UÇAK';
+      t.yazi(sagdan ? `< ${ad}` : `${ad} >`, sagdan ? EK - 10 : 10, this.Y(d.jetUyariY) - 8, { hiza: sagdan ? 1 : -1, olcek: 3, kenar: 255, vurgu: KAN });
     }
     this.cepheHud();
     // Ekran dışındaki sandık: kenarda ok

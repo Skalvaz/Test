@@ -26,7 +26,7 @@ zamanla zemine karışıp araziyi yükseltir.
 
 ![Vurulan tanktan yanarak çıkan mürettebat](docs/murettebat.png)
 
-![Paraşütçü uçağı ve inen askerler](docs/parasut.png)
+![Paraşütçüler: atlayış, serbest düşüş, açılan kubbe; yırtılan paraşüt; iniş](docs/parasut.png)
 
 ![Kademeli yıkım: önce (üstte) ve sonra; cephe dökülür, oda açılır, taşıyıcı gidince çöker](docs/yikim.png)
 

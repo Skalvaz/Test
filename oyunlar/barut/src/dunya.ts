@@ -142,6 +142,8 @@ export const P_PARASUT = 11;
 export const HUCRE = 4;
 /** Pencereye giren top mermisinin nöbetçiyi vurma olasılığı (siperde olduğu için düşük). */
 const PENCERE_VURUS = 0.05;
+/** Açık paraşütle iniş hızı (birim/sn). */
+const PARA_HIZ = 36;
 /** Pencereye nişanlı roketin saçılması (dünya birimi, kenardan kenara). */
 const ROKET_SACILMA = 12;
 /** Cephesi dökülmüş odada açıkta kalan nöbetçiyi vurma olasılığı. */
@@ -180,6 +182,12 @@ export interface Asker {
   engelli: boolean;
   /** Yanan mürettebat: bu süre boyunca yön değiştirmeden koşar. */
   duzKos?: number;
+  /**
+   * Paraşütçünün hızı (durum `PARASUT`). Evreler `seri`'de: 0 serbest düşüş,
+   * 1 paraşüt açık, 2 yere indi (yuvarlanıyor), 3 paraşüt yırtık (düşüyor).
+   */
+  pvx?: number;
+  pvy?: number;
   /**
    * Dostlarda görev: 0 tüfekçi, 1 makineli yuvası, 2 kule nöbetçisi, 3 subay,
    * 4 duvarcı usta (el arabalı), 5 merdivenli usta. Ustalarda `hedef` onarılan
@@ -520,6 +528,8 @@ export class Dunya {
   jetUyariY = 0;
   /** Uçağın geldiği yan (uyarı o kenarda çıkar). */
   jetUyariYan: 1 | -1 = 1;
+  /** Uyarının türü: 0 uçak, 1 paraşütçü uçağı. */
+  jetUyariTur = 0;
   private sozSayac = 0;
   private kanSayac = 0;
 
@@ -1315,6 +1325,11 @@ export class Dunya {
       const dx = s.x - x;
       const dy = s.y - 7 - y;
       const d = Math.hypot(dx, dy);
+      if (s.durum === PARASUT && d >= r + 3) {
+        // Havadaki asker paniğe kapılıp yere ışınlanmaz; kubbesine yakın patlama paraşütü yırtar
+        if (Math.hypot(dx, s.y - 36 - y) < r + 8) this.paraYirt(s);
+        continue;
+      }
       if (d < r + 3) {
         const k = 1 - d / (r + 3);
         const f = 110 + 230 * k;
@@ -1525,6 +1540,14 @@ export class Dunya {
       }
     }
     this.olaylar.push({ tip: 'olum' });
+  }
+
+  /** Açık paraşütü yırtar: asker bağırarak düşer, yere çakılınca ölür. Alçaktaysa tutmaz. */
+  private paraYirt(s: Asker): void {
+    if (s.durum !== PARASUT || s.seri !== 1 || this.yolY(s.x) - s.y < 28) return;
+    s.seri = 3;
+    s.t = 0;
+    this.bagir(s.x, s.y - 34, 'AAAA!', true);
   }
 
   private askerEkle(tip: number, x: number): Asker {
@@ -1750,6 +1773,7 @@ export class Dunya {
       this.jetUyari = 1.6;
       this.jetUyariY = y;
       this.jetUyariYan = yan;
+      this.jetUyariTur = 1;
       this.olaylar.push({ tip: 'jet' });
     } else if (tip === T_JET) {
       const y = 58 + r() * 50;
@@ -1764,6 +1788,7 @@ export class Dunya {
       this.jetUyari = 1.3;
       this.jetUyariY = y;
       this.jetUyariYan = yan;
+      this.jetUyariTur = 0;
       this.olaylar.push({ tip: 'jet' });
     }
   }
@@ -1848,6 +1873,7 @@ export class Dunya {
     let ex = 0;
     let ey = 0;
     let evx = 0;
+    let evy = 0;
     let enP = 1e9;
     for (const s of this.askerler) {
       // Yanan asker hedef değil: tehlikesi yok, mermi boşa gider (ve enkazdan
@@ -1859,6 +1885,8 @@ export class Dunya {
         ex = s.x;
         ey = s.y - 7;
         evx = s.durum === KOS && !s.engelli ? -yanOf(s.x) * s.hiz : 0;
+        evy = s.durum === PARASUT ? (s.pvy ?? 0) : 0;
+        if (s.durum === PARASUT) evx = s.pvx ?? 0;
       }
     }
     for (const a of this.araclar) {
@@ -1870,6 +1898,7 @@ export class Dunya {
         ex = a.x;
         ey = a.y - 9;
         evx = 0;
+        evy = 0;
       }
     }
     // Penceredeki nöbetçi: açıktaki piyadeden sonra gelir
@@ -1882,6 +1911,7 @@ export class Dunya {
           ex = cx;
           ey = cy;
           evx = 0;
+          evy = 0;
         }
       }
     }
@@ -1894,13 +1924,14 @@ export class Dunya {
         ex = o.x;
         ey = o.y;
         evx = o.vx;
+        evy = 0;
       }
     }
     if (enP < 1e8) {
       if (Math.abs(ex - h.x) > 16) h.yon = ex > h.x ? 1 : -1;
       const d = Math.hypot(ex - mx, ey - my);
       const tt = d / 440;
-      const aci = Math.atan2(ey - my, ex + evx * tt - mx);
+      const aci = Math.atan2(ey + evy * tt - my, ex + evx * tt - mx);
       h.namlu = aci;
       if (h.top <= 0) {
         h.top = this.dn.topAra;
@@ -2052,14 +2083,56 @@ export class Dunya {
       s.sayac -= dt;
       if (s.atis > 0) s.atis -= dt;
       if (s.durum === PARASUT) {
-        // Süzülerek iner, rüzgârda hafif sallanır; yere değince koşar
-        s.y += 40 * dt;
-        s.x += Math.sin(s.t * 1.6 + s.faz) * 5 * dt;
-        if (s.y >= this.yolY(s.x)) {
-          this.parca(P_PARASUT, s.x, s.y - 27, 0, 8, 0.9);
-          s.durum = KOS;
-          s.t = 0;
-          s.sayac = 0.8 + r() * 0.6;
+        let vx = s.pvx ?? 0;
+        let vy = s.pvy ?? PARA_HIZ;
+        const yer = this.yolY(s.x);
+        if (s.seri === 2) {
+          // İndi: yuvarlanıp toparlanır, sonra koşar
+          s.y = yer;
+          if (s.t > 0.55) {
+            s.durum = KOS;
+            s.seri = 0;
+            s.t = 0;
+            s.sayac = 0.5 + r() * 0.6;
+            s.yon = -yanOf(s.x) as 1 | -1;
+          }
+          continue;
+        }
+        if (s.seri === 0) {
+          // Serbest düşüş: 0,5 sn sonra paraşüt açılır
+          vy += 150 * dt;
+          vx *= 1 - 1.1 * dt;
+          if (s.t > 0.5 + (s.faz % 1) * 0.12) {
+            s.seri = 1;
+            s.t = 0;
+          }
+        } else if (s.seri === 1) {
+          // Açık paraşüt: düşüş hızla yavaşlar (açılma sarsıntısı), rüzgârda sürüklenir
+          vy += (PARA_HIZ - vy) * Math.min(1, dt * 4.5);
+          vx += (Math.sin(this.zaman * 0.5 + s.faz) * 5 - vx) * Math.min(1, dt * 1.4);
+        } else {
+          // Yırtık paraşüt: taş gibi düşer
+          vy = Math.min(210, vy + 230 * dt);
+          vx *= 1 - 0.8 * dt;
+        }
+        s.x += vx * dt;
+        s.y += vy * dt;
+        s.pvx = vx;
+        s.pvy = vy;
+        if (s.y >= yer) {
+          s.y = yer;
+          if (s.seri === 1) {
+            // Kubbe yana devrilip söner
+            this.parca(P_PARASUT, s.x, s.y - 30, vx + (r() < 0.5 ? -16 : 16), 6, 3.2);
+            this.parca(P_TOZ, s.x, s.y - 2, 0, -6, 0.5, 3);
+            s.seri = 2;
+            s.t = 0;
+          } else {
+            // Paraşütsüz yere çakılır
+            this.sac(P_TOZ, s.x, s.y - 2, 4, 30, 0.7, 4);
+            this.olaylar.push({ tip: 'tak' });
+            this.oldur(i, vx * 0.5, 60, false);
+          }
         }
         continue;
       }
@@ -2484,12 +2557,17 @@ export class Dunya {
         // Paraşütçü uçağı: bırakma noktasını geçince 0,45 sn arayla atlarlar
         o.x += o.vx * dt;
         if (o.yuk > 0 && (o.x - o.birakX) * o.vx >= 0 && o.sayac <= 0) {
+          // Kuyruktaki kapıdan atlar: uçağın hızını taşır, önce serbest düşer
           o.yuk--;
-          o.sayac = 0.45;
-          const s = this.askerEkle(T_TUFEK, o.x);
-          s.y = o.y + 12;
+          o.sayac = 0.38;
+          const s = this.askerEkle(T_TUFEK, o.x - o.yon * 14);
+          s.y = o.y + 16;
           s.durum = PARASUT;
+          s.seri = 0;
           s.t = 0;
+          s.yon = o.yon;
+          s.pvx = o.vx * 0.55;
+          s.pvy = 18;
         }
         if (o.can < 4 && r() < 0.3) this.parca(P_DUMAN, o.x - o.yon * 20, o.y, 0, -10, 1.1, 3.5);
         if (o.vx < 0 ? o.x < -90 : o.x > DUNYA_G + 90) this.havalar.splice(i, 1);
@@ -2562,6 +2640,8 @@ export class Dunya {
           for (let k = this.askerler.length - 1; k >= 0 && !bitti; k--) {
             const s = this.askerler[k];
             if (s.dost || !sahnede(s.x)) continue;
+            // Kubbeye isabet: mermi geçer ama paraşütü yırtabilir
+            if (s.durum === PARASUT && s.seri === 1 && m.tip === M_KURSUN && Math.abs(m.x - s.x) < 9 && m.y > s.y - 44 && m.y < s.y - 28 && r() < 0.1) this.paraYirt(s);
             if (Math.abs(m.x - s.x) < 3.6 && m.y > s.y - 15 && m.y < s.y + 1) {
               bitti = true;
               if (patlar) patla = true;
@@ -2751,8 +2831,10 @@ export class Dunya {
         p.vy += (-7 - p.vy) * dt * 3;
         p.boy += dt * 5;
       } else if (tip === P_PARASUT) {
-        p.vx += (Math.sin(p.omur * 4 + p.aci) * 14 - p.vx) * dt * 2;
-        p.vy += (24 - p.vy) * dt * 2;
+        if (p.donus !== 1) {
+          p.vx += (Math.sin(p.omur * 4 + p.aci) * 14 - p.vx) * dt * 2;
+          p.vy += (24 - p.vy) * dt * 2;
+        }
       } else {
         p.vy += (tip === P_KIVILCIM ? 300 : 430) * dt;
         p.aci += p.donus * dt;
@@ -2766,6 +2848,12 @@ export class Dunya {
             const xi = Math.round(p.x);
             if (xi >= 0 && xi <= DUNYA_G) this.kanIz[xi] = Math.min(255, this.kanIz[xi] + 70);
             p.omur = 0;
+          } else if (tip === P_PARASUT) {
+            // Sönen kubbe yere serilir, ömrü bitene dek bez yığını olarak kalır
+            p.y = gy;
+            p.vx = 0;
+            p.vy = 0;
+            p.donus = 1;
           } else if (tip === P_ENKAZ || tip === P_KULE || tip === P_KASK || tip === P_TUGLA) {
             p.y = gy;
             if (Math.abs(p.vy) > 40) {

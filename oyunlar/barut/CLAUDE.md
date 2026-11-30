@@ -401,9 +401,19 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
 - PARAŞÜTÇÜLER (`T_PARA` 13; 4. dalgadan sonra dalga başına 1, 8.'den sonra
   2 uçak): oynanış testinin açık bulgusu ekranın üst yarısının hep boş
   gök olmasıydı. Uçak kendi cephesinin kenarından girer (y 44–62, hız 100,
-  8 can, 130 puan; "UÇAK" uyarısı), siperin 150–190 birim önünde 0,45 sn
+  8 can, 130 puan; "PARAŞÜTÇÜ" uyarısı, `jetUyariTur`), siperin 150–190 birim önünde 0,45 sn
   arayla dört asker bırakır, öbür kenardan çıkar. Asker `PARASUT` (4)
-  durumunda saniyede 40 birim süzülür (≈ 8 sn), yere değince `KOS`. Havadayken
+  durumunda dört evreden geçer (`seri`; kullanıcı: "daha düzgün, çizim ve
+  animasyonlarıyla"): 0 SERBEST DÜŞÜŞ (kuyruk kapısından uçağın hızıyla
+  atlar, 0,5 sn kollar bacaklar açık düşer), 1 AÇIK PARAŞÜT (kubbe flamadan
+  şişer, düşüş `PARA_HIZ` 36'ya yavaşlar; asker askı noktasından sönen bir
+  sarkaç gibi sallanır, kubbe ters yana yatar, yere yaklaşınca dizler
+  çekilir), 2 İNİŞ (0,55 sn yuvarlanıp doğrulur, kubbe yana devrilip yere
+  serilir), 3 YIRTIK (kubbesinin yanındaki patlama ya da kubbeye isabet eden
+  top mermisi %10 ihtimalle yırtar: "AAAA!" diye düşer, yere çakılıp ölür;
+  28 birimden alçakta yırtılmaz). Hız `pvx/pvy`'de. `patlat` havadaki askeri
+  ayrı ele alır: eskiden yakındaki patlama onu `PANIK` yapıp bir karede
+  yere ışınlıyordu. Çizim `sahne.ts` `parasutcu()` + `kubbe()`. Havadayken
   helikopterin topu ve roketi vurur (menzile girmek için YÜKSELMEK gerekir);
   siperdekiler ateş etmez (yatay menzil ölçtükleri için 250 birim yukarıdaki
   askeri vuruyorlardı). Vurulunca ya da inince kubbe `P_PARASUT` parçacığı
