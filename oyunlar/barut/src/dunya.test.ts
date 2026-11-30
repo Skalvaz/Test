@@ -433,4 +433,58 @@ describe('BARUT simülasyonu', () => {
     expect(d.yerY(480)).toBe(siper);
     expect(d.yerY(430)).toBe(siper);
   });
+
+  it('enkazdan mürettebat çıkar: tanktan yanan asker, kamyondan sağ atlayanlar', () => {
+    type Ic = {
+      dogur(tip: number, sira: number, yan: number): void;
+      aracHasar(i: number, hasar: number): void;
+      araclar: { x: number; yuk: number }[];
+      askerler: { dost: boolean; durum: number; x: number }[];
+      bezler: unknown[];
+      kuyruk: unknown[];
+    };
+    let yanan = 0;
+    let sag = 0;
+    for (let tohum = 1; tohum <= 12; tohum++) {
+      // Tank (tip 3): yanan mürettebat yarım saniye sonra çıkar, 2,3 sn koşup düşer
+      const d = new Dunya(566, tohum);
+      const ic = d as unknown as Ic;
+      d.basla();
+      ic.kuyruk.length = 0;
+      ic.dogur(3, 0, 1);
+      ic.araclar[0].x = 760;
+      const skor = d.skor;
+      ic.aracHasar(0, 999);
+      expect(ic.askerler.filter((s) => !s.dost).length).toBe(0);
+      for (let i = 0; i < 0.6 / ADIM; i++) d.adim(ADIM);
+      const cikan = ic.askerler.filter((s) => !s.dost);
+      expect(cikan.length).toBeLessThanOrEqual(1);
+      if (cikan.length) {
+        yanan++;
+        expect(cikan[0].durum).toBe(3);
+        const olen = cikan[0];
+        for (let i = 0; i < 3 / ADIM; i++) d.adim(ADIM);
+        expect(ic.askerler.includes(olen)).toBe(false); // kendiliğinden düşer
+      }
+      expect(d.skor).toBeGreaterThan(skor);
+
+      // Kamyon (tip 2): 5 kişiden sağ kalan + savrulan = 5
+      const k = new Dunya(566, tohum + 100);
+      const kc = k as unknown as Ic;
+      k.basla();
+      kc.kuyruk.length = 0;
+      kc.dogur(2, 0, 1);
+      kc.araclar[0].x = 760;
+      const bez = kc.bezler.length;
+      kc.aracHasar(0, 999);
+      const kalan = kc.askerler.filter((s) => !s.dost);
+      expect(kalan.length + (kc.bezler.length - bez)).toBe(5);
+      for (const s of kalan) expect(s.x).toBeGreaterThan(760); // geldikleri yana atlarlar
+      sag += kalan.length;
+    }
+    expect(yanan).toBeGreaterThan(2);
+    expect(yanan).toBeLessThan(11);
+    expect(sag).toBeGreaterThan(6);
+    expect(sag).toBeLessThan(32);
+  });
 });

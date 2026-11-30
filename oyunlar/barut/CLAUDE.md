@@ -184,6 +184,10 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   işlenir (8 pikselden az oynadıysa); başlığın ve alt şeridin altında kalan
   düğmeler dokunma listesinden çıkarılır. Sınıf adı en çok ~22, açıklama
   ~24 harf: uzunu karttan ya da düğmenin üstüne taşıyor.
+- Bot ölçümü 8 tohumda GÜRÜLTÜLÜ: mürettebat kuralı rastgele sayı sırasını
+  değiştirince (denge aynı) ortalamalar ±%40 oynadı (çıplak saldırı 576 →
+  992, tam nakliye 1895 → 1594, çıplak jet 719 → 1230; sıralama korundu).
+  Fiyat kararını tek ölçüme bağlama; küçük farkları yorumlama.
 - Bot ölçümü (8 tohum, ort.; `pilot()` ile, ölçüm testi geçici yazılır):
   çıplak saldırı 3.–7. dalga, 576 AP; tam saldırı 4.–9., 1449 AP;
   çıplak nakliye 4.–6., 579 AP; tam nakliye 6.–10., 1895 AP;
@@ -351,6 +355,16 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   kilitleniyordu (oynanış testinde skorun 20 sn hiç değişmemesinden görüldü). İçeridekiler `dusmanSayisi()`na sayılır: dolu bina yıkılmadan
   dalga bitmez (70 sn sınırı hariç). Çatının üstünde kişi sayısı kadar
   yanıp sönen kırmızı `!` çıkar.
+- MÜRETTEBAT (`murettebat()`, `aracHasar` sonunda, patlamadan SONRA):
+  kamyondaki her asker %30 ihtimalle sağ atlar (PANIK, geldiği yana 0,5–1 sn
+  kaçar, sonra yeniden yürür; hedef alınır, puan verir). Tank ve
+  uçaksavardan %55 ihtimalle yanan bir mürettebat çıkar: 0,45 sn GECİKMEYLE
+  (`cikanlar` kuyruğu) ve 1,4 sn yön değiştirmeden (`Asker.duzKos`) dışarı
+  koşar, 2,3 sn'de düşer; puan yok. İlk denemede hemen ve ortada doğuyordu:
+  patlama dumanı tümüyle örtüyordu, üstelik helikopterin topu ve siperdekiler
+  onu duman içinde vuruyordu. Bu yüzden YANAN ASKER HEDEF DEĞİL (top, roket
+  ve siper askerleri atlar). Deneme sahnesi: `dogur(tip, 0, 1)` + konum +
+  `aracHasar(i, 999)`, zaman serisi 0,5 … 2,9 sn.
 - USTALAR (kullanıcı fikri: "adamlar gelip binaları onarsa, tatlı
   animasyonla"): dalga bitince `ustaGonder()` her cephede, içinde düşman
   olmayan hasarlı bina varsa (sipere en yakını) üsten iki usta çıkarır ve

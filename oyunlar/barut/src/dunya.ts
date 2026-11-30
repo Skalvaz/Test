@@ -166,6 +166,8 @@ export interface Asker {
   seri: number;
   /** Önü derin çukur ya da duvar: yürüyemiyor, köprü bekliyor. */
   engelli: boolean;
+  /** Yanan mürettebat: bu süre boyunca yön değiştirmeden koşar. */
+  duzKos?: number;
   /**
    * Dostlarda görev: 0 tüfekçi, 1 makineli yuvası, 2 kule nöbetçisi, 3 subay,
    * 4 duvarcı usta (el arabalı), 5 merdivenli usta. Ustalarda `hedef` onarılan
@@ -444,6 +446,8 @@ export class Dunya {
   havalar: Hava[] = [];
   mermiler: Mermi[] = [];
   bezler: Bez[] = [];
+  /** Enkazdan birazdan çıkacak yanan mürettebat (`t`: kalan süre). */
+  private cikanlar: { x: number; yon: 1 | -1; t: number }[] = [];
   parcalar: Parca[] = [];
   patlamalar: Patlama[] = [];
   flaklar: Flak[] = [];
@@ -1209,8 +1213,14 @@ export class Dunya {
     if (this.enkazlar.length > 7) this.enkazlar.shift();
     this.sac(P_ENKAZ, a.x, a.y - 10, 9, 190, 5, 3, 170);
     if (a.tip === T_TANK) this.parca(P_KULE, a.x, a.y - 18, (this.rng() - 0.5) * 120, -260 - this.rng() * 90, 7, 1, (this.rng() - 0.5) * 12);
-    // Kamyondakiler dışarı saçılır
+    // Kamyondakiler dışarı saçılır; her biri %30 ihtimalle sağ atlar
+    // (patlamadan SONRA eklenirler, yoksa aynı patlama onları da alır)
+    let sag = 0;
     for (let k = 0; k < a.yuk; k++) {
+      if (a.tip === T_KAMYON && this.rng() < 0.3) {
+        sag++;
+        continue;
+      }
       this.askerEkle(T_TUFEK, a.x + (this.rng() - 0.5) * 20);
       this.oldur(this.askerler.length - 1, (this.rng() - 0.5) * 300, -200 - this.rng() * 160, true);
     }
@@ -1218,6 +1228,45 @@ export class Dunya {
       this.sandiklar.push({ x: a.x, y: a.y - 12, vy: -120, yerde: 0, tip: 1 + ((this.rng() * 3) | 0), parasut: false, cekiliyor: false });
     }
     this.patlat(a.x, a.y - 8, a.tip === T_JEEP ? 20 : a.tip === T_KAMYON ? 26 : 32, true, 3);
+    this.murettebat(a, sag);
+  }
+
+  /**
+   * Enkazdan çıkanlar. Kamyondan sağ atlayanlar (`sag`) sersemler, geldikleri
+   * yöne kaçar, sonra toparlanıp yeniden yürür. Tank ve uçaksavardan %55
+   * ihtimalle yanan bir mürettebat çıkar: birkaç saniye koşar ve düşer (puan
+   * yok, tehlike yok; yalnız sahne). Hepsi enkazın iki yanına dağılır.
+   */
+  private murettebat(a: Arac, sag: number): void {
+    const r = this.rng;
+    const yan = yanOf(a.x);
+    for (let k = 0; k < sag; k++) {
+      const s = this.askerEkle(T_TUFEK, a.x + yan * (10 + k * 7 + r() * 5));
+      s.durum = PANIK;
+      s.t = 0.3 + r() * 0.5; // 0,5–1 sn kaçar (ekrandan çıkmasın), sonra döner
+      s.yon = yan;
+      if (k === 0) this.bagir(s.x, s.y - 20, PANIK_SOZ[(r() * PANIK_SOZ.length) | 0]);
+    }
+    if ((a.tip === T_TANK || a.tip === T_UCAKSAVAR) && r() < 0.55) {
+      // Yarım saniye sonra çıkar ve dümdüz dışarı koşar: hemen ve ortada
+      // doğunca patlamanın dumanı onu tümüyle örtüyordu (kareyle görüldü)
+      this.cikanlar.push({ x: a.x, yon: r() < 0.5 ? 1 : -1, t: 0.45 });
+    }
+  }
+
+  private cikanAdim(dt: number): void {
+    for (let i = this.cikanlar.length - 1; i >= 0; i--) {
+      const c = this.cikanlar[i];
+      c.t -= dt;
+      if (c.t > 0) continue;
+      this.cikanlar.splice(i, 1);
+      const s = this.askerEkle(T_TUFEK, c.x + c.yon * 8);
+      s.durum = YANIYOR;
+      s.t = 0;
+      s.yon = c.yon;
+      s.duzKos = 1.4;
+      this.bagir(s.x, s.y - 20, YANIK_SOZ[(this.rng() * YANIK_SOZ.length) | 0], true);
+    }
   }
 
   private havaHasar(h: Hava, d: number): void {
@@ -1299,6 +1348,7 @@ export class Dunya {
     this.zaman += dt;
     if (this.oyunda && !this.bitti) this.dalgaAdim(dt);
     this.heliAdim(dt);
+    this.cikanAdim(dt);
     this.askerAdim(dt);
     this.aracAdim(dt);
     this.havaAdim(dt);
@@ -1589,7 +1639,9 @@ export class Dunya {
     let evx = 0;
     let enP = 1e9;
     for (const s of this.askerler) {
-      if (s.dost || !sahnede(s.x)) continue;
+      // Yanan asker hedef değil: tehlikesi yok, mermi boşa gider (ve enkazdan
+      // çıkan mürettebat görünmeden vuruluyordu)
+      if (s.dost || s.durum === YANIYOR || !sahnede(s.x)) continue;
       const d = Math.hypot(s.x - mx, s.y - 7 - my);
       if (d < 118 && d < enP) {
         enP = d;
@@ -1727,7 +1779,7 @@ export class Dunya {
         }
         // Kalabalık piyade
         for (const s of this.askerler) {
-          if (s.dost || !sahnede(s.x)) continue;
+          if (s.dost || s.durum === YANIYOR || !sahnede(s.x)) continue;
           const d = Math.hypot(s.x - h.x, s.y - h.y);
           if (d > RM - 8 || d > enR) continue;
           let komsu = 0;
@@ -1780,7 +1832,7 @@ export class Dunya {
         let enD = menzil;
         for (let k = 0; k < this.askerler.length; k++) {
           const o = this.askerler[k];
-          if (o.dost) continue;
+          if (o.dost || o.durum === YANIYOR) continue;
           // Duvardakiler kendi cephesine, kuledeki nöbetçi iki yana da bakar
           const d = s.rol === 2 ? Math.abs(o.x - s.x) : (o.x - s.x) * s.yon;
           if (d > 0 && d < enD) {
@@ -1968,7 +2020,7 @@ export class Dunya {
         if (this.engel(s.x, s.yon)) s.yon = -s.yon as 1 | -1;
         s.x += s.yon * 46 * dt;
         s.faz += dt * 22;
-        if (r() < 2.5 * dt) s.yon = -s.yon as 1 | -1;
+        if (!(s.duzKos !== undefined && s.t < s.duzKos) && r() < 2.5 * dt) s.yon = -s.yon as 1 | -1;
         if (r() < 0.75) this.parca(P_ATES, s.x + (r() - 0.5) * 4, s.y - 4 - r() * 10, (r() - 0.5) * 16, -26 - r() * 20, 0.35, 2.4);
         if (r() < 0.2) this.parca(P_DUMAN, s.x, s.y - 14, (r() - 0.5) * 10, -18, 0.9, 2.5);
         if (s.t > 2.3) {
