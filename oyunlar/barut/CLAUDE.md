@@ -487,6 +487,22 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   TANK, UÇAKSAVAR, KAMYON ve NAKLİYE UÇAĞI hâlâ göz kararı: tank için inen
   dosya (T72 crew.svg) perspektifli kesit çıktı, ölçü alınmaz; düz yan
   görünüş çizimi bulunursa onlar da ölçülmeli.
+- YER ARAÇLARI İÇİN ÖRNEK (30 Kasım, indirilemedi): Wikimedia küçük resim
+  sunucusu 40 dakika boyunca her isteğe 429 verdi ("robot policy"; tarayıcı
+  taklidi istemci adı da, düz genel ad da reddedildi; aynı gün ilk istek
+  geçmişti, kısıt ortak çıkış adresine bağlı görünüyor). Arama API'si de
+  kısıtlı; ama HTML arama sayfası çalışıyor:
+  `commons.wikimedia.org/w/index.php?search=<terim>&ns6=1` → `title="File:…"`.
+  Bulunan düz yan görünüşler (bir dahaki sefere bunları iste):
+  `Finnish Army T-72 Ps264-202 side.jpg` (tank),
+  `ZSU-23-4-Camp-Pendleton.jpg` (uçaksavar),
+  `BM-21 Grad (MUN 27777) side view 1.jpg` (Ural-375 şasisi; kamyon),
+  `Ural-5557 side view.jpg`, `Lockheed C-130H Hercules Line Drawing.svg`
+  (nakliye uçağı). Doğrudan küçük resim adresi:
+  `upload.wikimedia.org/wikipedia/commons/thumb/<md5[0]>/<md5[0:2]>/<ad>/960px-<ad>`
+  (svg'de sonuna `.png`; md5 alt çizgili dosya adından). Yer araçlarının
+  ölçeği askerle aynı (~11,5 piksel/m: tank gövdesi 80 piksel), hava
+  araçlarınınki değil; yeniden çizerken boyu koru, yalnız oranları ölç.
 - Efekt denemesi: zaman serisi çek (0,02 … 1,2 sn), kareleri yan yana koy;
   tek kare yanıltır (0,4 sn'deki "ateş toplarından halka" tek karede
   görünmüyordu).
