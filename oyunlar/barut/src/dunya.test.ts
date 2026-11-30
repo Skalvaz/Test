@@ -302,9 +302,13 @@ describe('BARUT simülasyonu', () => {
     }
     expect(d.hasarli(b)).toBe(false);
     expect(Array.from(b.h)).toEqual(Array.from(b.sablon));
+    // Yeniden örülen hücreler bir kat sağlamdır (canı 3), dokunulmayanlar eskisi gibi
+    expect(Array.from(b.kat).some((v) => v === 1)).toBe(true);
+    expect(Array.from(b.kat).some((v) => v === 0)).toBe(true);
+    expect(Array.from(b.kabuk).every((v, i) => !b.sablon[i] || v === 2 + b.kat[i])).toBe(true);
     expect(ustalar()).toBe(0); // işi bitirip üsse döndüler
     // Onarılan binaya yeniden girilebilir
-    d.askerler.push({ x: b.x + b.kapi + 3, y: d.zemin, tip: 0, dost: false, durum: 0, t: 0, faz: 0, sayac: 99, hiz: 30, menzil: 40, nisanAci: 0, hedef: 0, yon: -1, kilik: 0, yukseklik: 0, seri: 0, rol: 0, atis: 0, engelli: false });
+    d.askerler.push({ x: b.x + b.kapi + 1, y: d.zemin, tip: 0, dost: false, durum: 0, t: 0, faz: 0, sayac: 99, hiz: 30, menzil: 40, nisanAci: 0, hedef: 0, yon: -1, kilik: 0, yukseklik: 0, seri: 0, rol: 0, atis: 0, engelli: false });
     for (let i = 0; i < 1 / ADIM; i++) d.adim(ADIM);
     expect(b.asker).toBe(1);
     // İçinde düşman olan binaya usta çıkmaz; hasarlı öteki binaya çıkar ama düşman görünce kaçar
@@ -319,19 +323,59 @@ describe('BARUT simülasyonu', () => {
     expect(d.askerler.filter((s) => s.dost && s.rol >= 4).every((s) => s.seri === 3)).toBe(true);
   });
 
-  it('bina patlamayla çöker, içindekiler ölür', () => {
+  it('penceredeki asker bina yıkılmadan vurulur; bina sonra kademeli çöker', () => {
     const d = new Dunya(566, 22);
     d.basla();
     d.ara = 999;
     const b = d.binalar[0];
     expect(b.asker).toBe(0); // binalar boş başlar
-    b.asker = 2;
     const ilk = b.h.filter((v) => v > 0).length;
-    const mx = b.x + (b.sutun * 4) / 2;
-    for (let k = 0; k < 6 && b.asker > 0; k++) d.patlat(mx + (k % 3 - 1) * 10, d.yerY(mx) - 8, 25, true, 5, true);
-    expect(b.h.filter((v) => v > 0).length).toBeLessThan(ilk * 0.5);
+    const dolu = (): number => b.h.filter((v) => v > 0 && v !== 5).length;
+    const xy = (i: number): [number, number] => {
+      const cx = b.x + ((i % b.sutun) + 0.5) * 4;
+      return [cx, d.yerY(cx) - (Math.floor(i / b.sutun) + 0.5) * 4];
+    };
+    b.asker = 2;
+    d.adim(ADIM); // nöbetçiler pencerelere yerleşir
+    expect(b.nobet.length).toBe(2);
+    // Pencereye tek roket: oradaki asker gider, öteki ve bina kalır
+    const [px, py] = xy(b.nobet[0]);
+    d.patlat(px, py, 21, true, 4);
+    expect(b.asker).toBe(1);
+    expect(d.olu.piyade).toBe(1);
+    expect(dolu()).toBeGreaterThan(ilk * 0.85);
+    // Cephesi dökülen hücre yerinde durur ama içi açılmıştır
+    expect(Array.from(b.kabuk).filter((v, i) => b.h[i] > 0 && b.h[i] !== 5 && v === 0).length).toBeGreaterThan(0);
+    // Top mermisi pencereden girer: öteki nöbetçi de bina yıkılmadan vurulur
+    const [qx, qy] = xy(b.nobet[0]);
+    const once = dolu();
+    for (let k = 0; k < 400 && b.asker > 0; k++) {
+      d.mermiler.push({ tip: 0, x: qx - 12, y: qy - 6, vx: 400, vy: 200, omur: 0.3, yas: 0, hedef: null });
+      d.heli.can = 100;
+      d.adim(ADIM);
+    }
     expect(b.asker).toBe(0);
-    expect(d.olu.piyade).toBeGreaterThan(0);
+    expect(d.olu.piyade).toBe(2);
+    expect(dolu()).toBe(once);
+    // Deliğin üstü hemen çökmez (lento); taşıyıcı gidince bina çöker
+    const mx = b.x + (b.sutun * 4) / 2;
+    b.asker = 1;
+    d.adim(ADIM);
+    for (let k = 0; k < 14 && !b.coktu; k++) d.patlat(mx + ((k % 4) - 1.5) * 10, d.yerY(mx) - 6 - (k % 2) * 8, 25, true, 5);
+    expect(b.coktu).toBe(true);
+    expect(dolu()).toBeLessThan(ilk * 0.45);
+    expect(b.asker).toBe(0);
+    // Havada asılı hücre kalmaz: her sağlam hücre taşıyıcıya en çok 2 hücre uzakta
+    for (let i = b.sutun; i < b.h.length; i++) {
+      if (!b.h[i] || b.h[i] === 5) continue;
+      const c = i % b.sutun;
+      let tasiyan = false;
+      for (let e = -2; e <= 2; e++) {
+        const j = i - b.sutun + e;
+        if (c + e >= 0 && c + e < b.sutun && b.h[j] > 0 && b.h[j] !== 5 && (e === 0 || (b.h[i + e] > 0 && b.h[i + e] !== 5))) tasiyan = true;
+      }
+      expect(tasiyan).toBe(true);
+    }
   });
 
   it('zincirleme mayın ve sandık çıkışı diziyi bozmaz', () => {

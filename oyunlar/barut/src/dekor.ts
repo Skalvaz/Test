@@ -695,6 +695,206 @@ function atolyeDerisi(): Tuval {
   return t;
 }
 
+// ---------------------------------------------------------------------------
+// Binaların içi: cephe dökülünce görünen odalar (deriyle aynı ölçü)
+// ---------------------------------------------------------------------------
+
+/** Evin içi: çatı arası, iki kat, ara duvar, yatak, masa, merdiven, soba. 72×60. */
+function evIci(): Tuval {
+  const W = 72;
+  const t = new Tuval(W, 60);
+  t.g.fill(0);
+  // Çatı arası: karanlık, makas ve dikmeler
+  for (let y = 0; y < 18; y++) {
+    const sol = y < 13 ? Math.round(15 - (y * 15) / 13) : 0;
+    for (let x = sol; x < W - sol; x++) t.nokta(x, y, 42);
+  }
+  t.cizgi(35, 2, 6, 15, 128);
+  t.cizgi(36, 2, 65, 15, 128);
+  for (const x of [22, 35, 49]) t.kutu(x, 2, 2, 14, 85);
+  t.kutu(8, 10, 56, 1, 128);
+  t.kutu(44, 0, 4, 16, 85); // baca boşluğu
+  t.kutu(0, 16, W, 1, 213); // tavan döşemesi
+  t.kutu(0, 17, W, 1, M);
+  // Üst kat
+  t.kutu(1, 18, 70, 19, 85);
+  for (let y = 21; y < 36; y += 5) for (let x = 5 + (y % 2) * 3; x < 34; x += 6) t.nokta(x, y, 128); // duvar kâğıdı
+  t.kutu(0, 37, W, 1, 213); // kat döşemesi
+  t.kutu(0, 38, W, 1, M);
+  // Alt kat
+  t.kutu(1, 39, 70, 17, 85);
+  t.kutu(1, 53, 70, 1, 128); // süpürgelik
+  t.kutu(0, 56, W, 4, 128); // zemin
+  t.kutu(0, 56, W, 1, 213);
+  for (let x = 4; x < W; x += 9) t.kutu(x, 57, 1, 3, 85);
+  // Dış duvar kesiti ve ara duvar
+  for (const x of [0, 69]) {
+    t.kutu(x, 18, 3, 38, 170);
+    for (let y = 20; y < 56; y += 3) t.kutu(x, y, 3, 1, 128);
+  }
+  t.kutu(35, 18, 3, 38, 170);
+  t.kutu(35, 18, 1, 38, M);
+  t.kutu(37, 18, 1, 38, M);
+  t.kutu(35, 27, 3, 10, 42); // üst katta kapı aralığı
+  // Üst sol oda: yatak, çerçeve, sarkıt lamba
+  t.kutu(6, 29, 2, 8, M);
+  t.kutu(8, 32, 17, 2, 213);
+  t.kutu(8, 31, 5, 1, 255);
+  t.kutu(8, 34, 17, 1, M);
+  t.kutu(24, 33, 1, 4, M);
+  t.kutu(26, 22, 7, 6, M);
+  t.kutu(27, 23, 5, 4, 170);
+  t.cizgi(27, 26, 31, 23, 128);
+  t.kutu(17, 18, 1, 4, M);
+  t.kutu(16, 22, 3, 2, 255);
+  // Üst sağ oda: gardırop, masa, radyo
+  t.kutu(58, 21, 9, 16, M);
+  t.kutu(59, 22, 7, 14, 128);
+  t.kutu(62, 22, 1, 14, M);
+  t.nokta(61, 29, 255);
+  t.nokta(63, 29, 255);
+  t.kutu(41, 30, 13, 1, 213);
+  t.kutu(42, 31, 1, 6, M);
+  t.kutu(52, 31, 1, 6, M);
+  t.kutu(45, 26, 5, 4, M);
+  t.kutu(46, 27, 3, 2, 170);
+  t.kutu(48, 18, 1, 3, M);
+  t.kutu(47, 21, 3, 2, 255);
+  // Alt sol oda: kapının içi, askılık, palto
+  t.kutu(18, 39, 12, 17, M);
+  t.kutu(19, 40, 10, 16, 42);
+  t.kutu(21, 42, 6, 4, 128);
+  t.kutu(5, 42, 9, 1, M);
+  t.kutu(7, 43, 3, 7, 128);
+  t.kutu(11, 43, 2, 5, 42);
+  // Alt sağ oda: merdiven ve soba
+  for (let k = 0; k < 6; k++) {
+    const x = 40 + k * 3;
+    const y = 53 - k * 3;
+    t.kutu(x, y, 4, 56 - y, 128);
+    t.kutu(x, y, 4, 1, 213);
+    t.kutu(x, y + 1, 1, 55 - y, M);
+  }
+  t.kutu(60, 47, 8, 9, M);
+  t.kutu(61, 48, 6, 7, 128);
+  t.kutu(63, 50, 2, 2, 255);
+  t.kutu(63, 39, 2, 8, 42);
+  return t;
+}
+
+/** Dükkânın içi: parapet, floresan, mal dolu raflar, tezgâh ve kasa, karo zemin. 72×42. */
+function dukkanIci(): Tuval {
+  const W = 72;
+  const t = new Tuval(W, 42);
+  t.g.fill(0);
+  t.kutu(0, 0, W, 42, 85);
+  tugla(t, 0, 0, W, 5, 170, 128);
+  t.kutu(0, 5, W, 1, 213);
+  t.kutu(0, 6, W, 1, M);
+  for (const x of [12, 44]) {
+    t.kutu(x, 7, 14, 1, M);
+    t.kutu(x + 1, 8, 12, 1, 255);
+  }
+  // Raflar ve mallar
+  for (const y of [16, 24, 32]) {
+    t.kutu(3, y, 38, 1, 213);
+    t.kutu(3, y + 1, 38, 1, M);
+    for (let x = 5; x < 39; ) {
+      const n = kes(x, y);
+      const w = 2 + Math.floor(n * 3);
+      const h = 3 + Math.floor(kes(x, y + 3) * 3);
+      if (n > 0.18) t.kutu(x, y - h, w, h, n < 0.45 ? 128 : n < 0.75 ? 170 : 42);
+      x += w + 1;
+    }
+  }
+  for (const x of [3, 21, 40]) t.kutu(x, 10, 1, 27, M);
+  // Tezgâh, kasa, duvar saati
+  t.kutu(46, 27, 23, 10, M);
+  t.kutu(47, 28, 21, 9, 128);
+  t.kutu(46, 27, 23, 1, 213);
+  for (const x of [52, 58, 64]) t.kutu(x, 29, 1, 8, 85);
+  t.kutu(60, 21, 7, 6, M);
+  t.kutu(61, 22, 5, 2, 213);
+  t.daire(54, 14, 3.4, M);
+  t.daire(54, 14, 2.4, 213);
+  t.kutu(54, 12, 1, 3, M);
+  t.kutu(54, 14, 2, 1, M);
+  // Karo zemin, yan duvar kesiti
+  t.kutu(0, 37, W, 5, 128);
+  t.kutu(0, 37, W, 1, 213);
+  for (let x = 2; x < W; x += 6) t.kutu(x, 38, 1, 4, 85);
+  for (const x of [0, 70]) {
+    t.kutu(x, 5, 2, 37, 170);
+    for (let y = 8; y < 42; y += 3) t.kutu(x, y, 2, 1, 128);
+  }
+  return t;
+}
+
+/** Atölyenin içi: çatı makası, vinç rayı ve zincir, alet panosu, tezgâh, torna, variller. 84×48. */
+function atolyeIci(): Tuval {
+  const W = 84;
+  const t = new Tuval(W, 48);
+  t.g.fill(0);
+  for (let y = 0; y < 12; y++) {
+    const sol = y < 6 ? 12 + Math.round(((5 - y) * 30) / 5) : 0;
+    for (let x = sol; x < W - sol; x++) t.nokta(x, y, 42);
+  }
+  for (let x = 0; x < W; x += 12) {
+    t.cizgi(x, 10, x + 6, 2, 128);
+    t.cizgi(x + 6, 2, x + 12, 10, 128);
+  }
+  t.kutu(0, 10, W, 1, 170);
+  t.kutu(0, 11, W, 1, M);
+  // Arka duvar: oluklu sac, içeriden karanlık
+  t.kutu(1, 12, 82, 32, 85);
+  for (let x = 5; x < 83; x += 8) t.kutu(x, 17, 1, 27, 42);
+  // Vinç rayı, arabası, zincir ve kanca
+  t.kutu(1, 14, 82, 2, 170);
+  t.kutu(1, 16, 82, 1, M);
+  t.kutu(36, 16, 7, 3, M);
+  for (let y = 19; y < 29; y += 2) t.nokta(39, y, 255);
+  t.kutu(38, 29, 3, 1, M);
+  t.kutu(40, 30, 1, 2, M);
+  t.kutu(38, 32, 3, 1, M);
+  // Alet panosu
+  t.kutu(6, 20, 19, 11, M);
+  t.kutu(7, 21, 17, 9, 170);
+  t.kutu(9, 22, 1, 6, M);
+  t.kutu(11, 22, 4, 2, M);
+  t.kutu(12, 24, 1, 5, M);
+  t.cizgi(17, 22, 20, 27, M);
+  t.daire(21, 24, 1.5, M);
+  // Tezgâh ve mengene
+  t.kutu(4, 35, 25, 2, 213);
+  t.kutu(4, 37, 25, 1, M);
+  t.kutu(5, 38, 1, 6, M);
+  t.kutu(27, 38, 1, 6, M);
+  t.kutu(6, 40, 21, 1, 128);
+  t.kutu(21, 31, 5, 4, M);
+  t.kutu(22, 32, 3, 2, 170);
+  // Torna
+  t.kutu(46, 34, 24, 10, M);
+  t.kutu(47, 35, 22, 9, 128);
+  t.kutu(48, 28, 8, 6, M);
+  t.kutu(49, 29, 6, 4, 170);
+  t.kutu(56, 31, 13, 2, 213);
+  t.kutu(56, 33, 13, 1, M);
+  t.daire(63, 39, 2.6, 42);
+  t.nokta(63, 39, 213);
+  // Variller
+  for (const x of [72, 77]) {
+    t.kutu(x, 34, 5, 10, M);
+    t.kutu(x + 1, 35, 3, 9, 128);
+    t.kutu(x, 37, 5, 1, M);
+    t.kutu(x, 41, 5, 1, M);
+  }
+  // Beton zemin, yan duvar kesiti
+  t.kutu(0, 44, W, 4, 128);
+  t.kutu(0, 44, W, 1, 213);
+  for (const x of [0, 82]) t.kutu(x, 12, 2, 36, 170);
+  return t;
+}
+
 /**
  * Deri tonlarını tuvalin düz görünen 7 kademesine oturtur. Ara değerler
  * taranır; küçük bir cephede tarama karıncalanma gibi görünür (ilk denemede
@@ -716,6 +916,7 @@ function duzle(g: Uint8Array): void {
 }
 
 const deriler = new Map<number, Deri>();
+const icler = new Map<number, Deri>();
 
 /** 0 ev, 1 dükkân, 2 atölye. */
 export function binaDerisi(tur: number): Deri {
@@ -726,6 +927,24 @@ export function binaDerisi(tur: number): Deri {
     duzle(t.g);
     d = { w: t.w, h: t.h, g: t.g };
     deriler.set(tur, d);
+  }
+  return d;
+}
+
+/**
+ * Binanın içi (cephe dökülünce görünen kesit). Cepheyle aynı siluet: cephede
+ * saydam olan piksel burada da saydamdır.
+ */
+export function binaIci(tur: number): Deri {
+  let d = icler.get(tur);
+  if (!d) {
+    const dis = binaDerisi(tur);
+    const t = tur === 0 ? evIci() : tur === 1 ? dukkanIci() : atolyeIci();
+    for (let i = 0; i < t.g.length; i++) if (!dis.g[i]) t.g[i] = 0;
+    silueteKenar(t);
+    duzle(t.g);
+    d = { w: t.w, h: t.h, g: t.g };
+    icler.set(tur, d);
   }
   return d;
 }

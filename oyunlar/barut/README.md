@@ -28,6 +28,10 @@ zamanla zemine karışıp araziyi yükseltir.
 
 ![Paraşütçü uçağı ve inen askerler](docs/parasut.png)
 
+![Kademeli yıkım: önce (üstte) ve sonra; cephe dökülür, oda açılır, taşıyıcı gidince çöker](docs/yikim.png)
+
+![Yeniden örülen duvar: solda briket, sağda çelik levha](docs/tahkim.png)
+
 ![Zemin sisi: önce (üstte) ve sonra](docs/sis.png)
 
 ![Piyade çeşitleri](docs/piyade.png)

@@ -340,12 +340,45 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   gelir, çukur başında 2 sn'de köprü serer (`kopruKur`, en çok ~110 birim).
   Köprü 7 can; patlamayla çöker, üstündeki araç ve askerler ölür.
   Çukur başında kalan kamyon askerlerini indirir; menzildeki tank ateş eder.
-- Yıkılabilir binalar (`binalar`, hücre `HUCRE = 4` birim): patlama
-  `r*0,45+2` yarıçapındaki hücreleri siler, üsttekiler sütun sütun aşağı
-  düşüp moloza döner. İçindeki askerler ayakta kalan pencerelerden ateş
-  eder; hücrelerin %45'inden azı kalınca savrulup ölürler, %50 ihtimalle
-  sandık düşer. Roketler içi dolu binayı kendiliğinden hedef alır; roket ve
-  bomba hücrelere çarpar, top mermisi geçer.
+- Yıkılabilir binalar (`binalar`, hücre `HUCRE = 4` birim). KADEMELİ YIKIM
+  (kullanıcı: "gerçek yıkım gibi, Battlefield 4 tarzı; kademeli yıkılması
+  güzel"). Her hücrenin iki canı var: `kabuk` (cephe) ve `govde` (taşıyıcı),
+  ikisi de `2 + kat`. `binaHasar` patlamanın `r*0,45+2` yarıçapında üç kuşak
+  hasar verir: göbek (q < 0,36) 3 (r ≥ 24 ise 4), orta (q < 0,72) 2, kenar 1.
+  Hasar önce kabuğu yer: kabuk bitince hücre durur ama İÇİ GÖRÜNÜR
+  (`dekor.ts` `binaIci(tur)`: cepheyle aynı ölçüde oda kesiti); gövde de
+  bitince hücre yok olur, arkası gök. Yani roket ilk vuruşta odayı açar,
+  aynı yere ikinci vuruş duvarı deler; bomba tek vuruşta deler.
+  `binaDenge` taşıyıcıya bakar: hücre ya altındaki sağlam hücreye basar ya
+  da aynı sırada altı dolu bir hücreye en çok 2 hücre uzaktan asılır (lento);
+  tutunamayan kopar, %40'ı havada dağılır, kalanı moloz olur. Moloz yük
+  taşımaz. Deliğin üstü bu yüzden hemen çökmez; zemin kat gidince bina iner.
+  Sağlam hücre %45'in altına inince bir kez "BİNA ÇÖKTÜ!" (`coktu`).
+  Sığ patlama sağlam temelin altını oymaz (`temelVar`); yoksa duvara değen
+  her roket krater açıp sütunları dilim dilim moloza çeviriyor, kademeli
+  yıkım hiç görünmüyordu. Derin kazan bomba ve mayın oyar.
+- BİNADAKİ ASKER (kullanıcı: "binayı tamamen patlatmadan vurmanın bir yolu
+  olsa"): içeridekiler belli pencerelerde durur (`nobet`: hücre sıraları;
+  `asker` sayısı bununla eşlenir, `nobetEsle`). Üç yolla ölürler: patlamanın
+  göbeği penceresine denk gelirse; hücresi yıkılır ya da düşerse; top mermisi
+  penceresinden girerse (`PENCERE_VURUS` 0,05; cephesi dökülmüş, açıkta
+  kalmışsa `ACIK_VURUS` 0,2). Top penceredeki nöbetçiyi kendiliğinden hedef
+  alır (açıktaki piyadeden sonra); roket pencereye nişan alır ve oraya varana
+  dek duvara çarpmaz (`Mermi.nx/ny`), ama `ROKET_SACILMA` 12 birim saçılır:
+  çoğu kez yanına düşüp cepheyi açar, adamı top bitirir. Ölçüm (6 tohum, 3
+  nöbetçi): eski kodda keşif helikopteri dolu binayı HİÇ temizleyemiyor,
+  ölüyordu; şimdi 9–14 sn ve 11–24 can. Roketliler 5–10 sn'den 3–5 sn'ye
+  indi ve bina %90 ayakta kalıyor. Kolaylaşmanın karşılığı tahkimat.
+- TAHKİMAT (kullanıcı: "binalar her yeniden yapıldığında daha dayanıklı
+  yapılsa, ya da seviyeyle mi? bir şeyler dene"). Seçilen: hücre başına.
+  Ustalar YIKILMIŞ hücreyi yeniden örerken `kat` bir artar (en çok 2): canı
+  3, sonra 4 olur; görünüşü sıva → sıvasız briket → perçinli çelik levha.
+  Yalnız çatlamış ya da cephesi dökülmüş hücre sıvanır, katı artmaz. Böylece
+  zorluk oyuncunun kendi yıktığı yerde ve gözle görülür biçimde artar;
+  seviyeye bağlamak görünmez bir zorluk olurdu. Tahkimli pencere nöbetçiyi
+  topa karşı kat başına %30 daha iyi korur. Bitince "DAHA SAĞLAM ÖRÜLDÜ!".
+  Kat 1'de roketin göbeği cepheyi ancak açar, kat 2'de iki vuruş ister.
+  Roket ve bomba hücrelere çarpar, top mermisi geçer.
 - Binalar BOŞ başlar (kullanıcı: "sahadan gelen askerler binaya girsin de
   öyle yıkılsın"). `binayaGir()`: koşan tüfekçi ya da makineli kapının
   (`kapi`) önünden geçerken %45 ihtimalle girer (kılığından, bina başına bir

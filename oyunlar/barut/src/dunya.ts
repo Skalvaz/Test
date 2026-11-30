@@ -140,6 +140,12 @@ export const P_PARASUT = 11;
 
 /** Yıkılabilir binaların hücre boyu (dünya birimi). */
 export const HUCRE = 4;
+/** Pencereye giren top mermisinin nöbetçiyi vurma olasılığı (siperde olduğu için düşük). */
+const PENCERE_VURUS = 0.05;
+/** Pencereye nişanlı roketin saçılması (dünya birimi, kenardan kenara). */
+const ROKET_SACILMA = 12;
+/** Cephesi dökülmüş odada açıkta kalan nöbetçiyi vurma olasılığı. */
+const ACIK_VURUS = 0.2;
 // Bina hücreleri
 /** Yol kenarında araba hurdası duran yerler: zemin burada düzlenir (çizim `sahne.ts` SUSLER). */
 export const PARK_X = [240, 710];
@@ -230,6 +236,21 @@ export interface Bina {
   vy: Float32Array;
   /** İçerideki asker sayısı. Bina boş kurulur; sahadan gelen askerler kapıdan girer. */
   asker: number;
+  /** İçeridekilerin durduğu pencere hücreleri (uzunluğu `asker` kadar). */
+  nobet: number[];
+  /**
+   * Hücre canı iki katmandır: `kabuk` cephe (sıva, doğrama), `govde` taşıyıcı
+   * duvar. Kabuk bitince hücre durur ama içi görünür; gövde bitince hücre yok olur.
+   * Tam can `2 + kat`.
+   */
+  kabuk: Uint8Array;
+  govde: Uint8Array;
+  /** Hücrenin sağlamlık katı (0–2): ustalar yıkılan hücreyi her seferinde bir kat sağlam örer. */
+  kat: Uint8Array;
+  /** Yarıdan çoğu yıkıldı (bir kez haber verilir; onarılınca sıfırlanır). */
+  coktu: boolean;
+  /** Süren onarımda en az bir hücre bir üst kata çıktı (bitince haber verilir). */
+  tahkim: boolean;
   /** Kapının bina soluna uzaklığı (dünya birimi). */
   kapi: number;
   sayac: number;
@@ -272,6 +293,11 @@ export interface Mermi {
   omur: number;
   yas: number;
   hedef: Arac | Hava | null;
+  /** Roketin nişan aldığı nokta (pencere): oraya varana dek duvara çarpmaz. */
+  nx?: number;
+  ny?: number;
+  /** Nişan noktasına şimdiye kadarki en kısa uzaklık. */
+  nd?: number;
 }
 
 /** Bez bebek: 0 baş, 1 boyun, 2 kalça, 3-4 eller, 5-6 ayaklar. */
@@ -640,7 +666,9 @@ export class Dunya {
     const kot0 = this.yerY(x + (sutun * HUCRE) / 2);
     this.binalar.push({
       x, tur, sutun, satir, h, dy: new Float32Array(sutun * satir), vy: new Float32Array(sutun * satir),
-      asker: 0, kapi, sayac: 2 + this.rng() * 2, ilk: h.reduce((n, v) => n + (v ? 1 : 0), 0), atisHucre: -1, atisT: 0,
+      asker: 0, nobet: [], kabuk: new Uint8Array(sutun * satir).fill(2), govde: new Uint8Array(sutun * satir).fill(2),
+      kat: new Uint8Array(sutun * satir), coktu: false, tahkim: false,
+      kapi, sayac: 2 + this.rng() * 2, ilk: h.reduce((n, v) => n + (v ? 1 : 0), 0), atisHucre: -1, atisT: 0,
       kot: Float32Array.from({ length: sutun }, (_, c) => this.yerY(x + (c + 0.5) * HUCRE)),
       sablon: h.slice(), kot0, onarimT: 0,
     });
@@ -648,8 +676,55 @@ export class Dunya {
 
   /** Bina şablonundan farklı mı (yıkık hücre ya da moloz var mı)? */
   hasarli(b: Bina): boolean {
-    for (let i = 0; i < b.h.length; i++) if (b.sablon[i] && b.h[i] !== b.sablon[i]) return true;
+    for (let i = 0; i < b.h.length; i++) {
+      if (!b.sablon[i]) continue;
+      const tam = 2 + b.kat[i];
+      if (b.h[i] !== b.sablon[i] || b.kabuk[i] < tam || b.govde[i] < tam) return true;
+    }
     return false;
+  }
+
+  /** Hücrenin ortası (dünya birimi). */
+  private hucreXY(b: Bina, i: number): [number, number] {
+    const cx = b.x + ((i % b.sutun) + 0.5) * HUCRE;
+    return [cx, this.yerY(cx) - (Math.floor(i / b.sutun) + 0.5) * HUCRE - b.dy[i]];
+  }
+
+  /** Boş, cephesi ayakta bir atış penceresi (yoksa -1). */
+  private bosPencere(b: Bina): number {
+    let secilen = -1;
+    let say = 0;
+    for (let i = 0; i < b.h.length; i++) {
+      if (b.h[i] !== B_PENCERE || b.dy[i] !== 0 || b.kabuk[i] === 0 || b.nobet.includes(i)) continue;
+      if (this.rng() < 1 / ++say) secilen = i;
+    }
+    return secilen;
+  }
+
+  /** `asker` sayısı ile pencere nöbetlerini eşler (testler ve eski kod sayıyı doğrudan yazar). */
+  private nobetEsle(b: Bina): void {
+    if (b.nobet.length > b.asker) b.nobet.length = Math.max(0, b.asker);
+    while (b.nobet.length < b.asker) {
+      const p = this.bosPencere(b);
+      if (p < 0) {
+        b.asker = b.nobet.length;
+        break;
+      }
+      b.nobet.push(p);
+    }
+  }
+
+  /** `hucre` penceresindeki askeri dışarı fırlatır (ölü). Orada kimse yoksa false. */
+  private nobetAt(b: Bina, hucre: number, ix: number, iy: number, patlama: boolean): boolean {
+    const k = b.nobet.indexOf(hucre);
+    if (k < 0) return false;
+    b.nobet.splice(k, 1);
+    b.asker = b.nobet.length;
+    const [cx, cy] = this.hucreXY(b, hucre);
+    const s = this.askerEkle(T_TUFEK, cx);
+    s.y = Math.min(s.y, cy + 7);
+    this.oldur(this.askerler.length - 1, ix, iy, patlama);
+    return true;
   }
 
   /**
@@ -748,10 +823,28 @@ export class Dunya {
     }
     for (let c = 0; c < b.sutun; c++) b.kot[c] = this.yerY(b.x + (c + 0.5) * HUCRE);
     for (let i = 0; i < b.h.length; i++) {
-      if (!b.sablon[i] || b.h[i] === b.sablon[i] || b.dy[i] > 0) continue;
-      b.h[i] = b.sablon[i];
-      b.dy[i] = 5;
-      b.vy[i] = 0;
+      // Şablonda olmayan yere düşmüş moloz süpürülür
+      if (!b.sablon[i]) {
+        b.h[i] = 0;
+        b.dy[i] = 0;
+        continue;
+      }
+      const tam = 2 + b.kat[i];
+      const yerinde = b.h[i] === b.sablon[i];
+      if ((yerinde && b.kabuk[i] >= tam && b.govde[i] >= tam) || (yerinde && b.dy[i] > 0)) continue;
+      if (!yerinde) {
+        // Yeniden örülen hücre yukarıdan düşüp oturur; her seferinde bir kat sağlam örülür
+        // (sıva → briket → çelik levha). Kullanıcı: "her yeniden yapıldığında daha dayanıklı".
+        b.h[i] = b.sablon[i];
+        b.dy[i] = 5;
+        b.vy[i] = 0;
+        if (b.kat[i] < 2) {
+          b.kat[i]++;
+          b.tahkim = true;
+        }
+      }
+      b.kabuk[i] = 2 + b.kat[i];
+      b.govde[i] = 2 + b.kat[i];
       const cx = b.x + ((i % b.sutun) + 0.5) * HUCRE;
       const cy = this.yerY(cx) - (Math.floor(i / b.sutun) + 0.5) * HUCRE;
       this.parca(P_TOZ, cx, cy, (r() - 0.5) * 10, -4, 0.45, 2.5);
@@ -760,7 +853,10 @@ export class Dunya {
       return;
     }
     if (!this.hasarli(b)) {
-      this.sozler.push({ metin: 'ONARILDI!', x: b.x + w / 2, y: this.yerY(b.x + w / 2) - b.satir * HUCRE - 10, t: 0, vurgu: false });
+      b.coktu = false;
+      const metin = b.tahkim ? 'DAHA SAĞLAM ÖRÜLDÜ!' : 'ONARILDI!';
+      b.tahkim = false;
+      this.sozler.push({ metin, x: b.x + w / 2, y: this.yerY(b.x + w / 2) - b.satir * HUCRE - 10, t: 0, vurgu: false });
       this.olaylar.push({ tip: 'onarildi' });
     }
   }
@@ -782,13 +878,13 @@ export class Dunya {
       if (b.asker >= 3 || Math.abs(s.x - (b.x + b.kapi)) > 1.2) continue;
       if ((s.kilik * 7 + n * 13) % 20 >= 9) continue;
       let ayakta = 0;
-      let pencere = 0;
-      for (const v of b.h) {
-        if (v && v !== B_MOLOZ) ayakta++;
-        if (v === B_PENCERE) pencere++;
-      }
-      if (pencere === 0 || ayakta < b.ilk * 0.6) continue;
-      b.asker++;
+      for (const v of b.h) if (v && v !== B_MOLOZ) ayakta++;
+      if (ayakta < b.ilk * 0.6) continue;
+      this.nobetEsle(b);
+      const p = this.bosPencere(b);
+      if (p < 0) continue;
+      b.nobet.push(p);
+      b.asker = b.nobet.length;
       b.sayac = Math.min(b.sayac, 1.2);
       this.parca(P_TOZ, s.x, s.y - 4, 0, -6, 0.5, 3);
       return true;
@@ -808,12 +904,18 @@ export class Dunya {
     return false;
   }
 
-  /** Patlama binaların yakın hücrelerini yok eder; üsttekiler çöker. */
+  /**
+   * Patlama binayı KADEMELİ yıkar (kullanıcı: "gerçek yıkım gibi, kademeli").
+   * Merkezde duvar delinir, çevresinde cephe dökülüp içerisi açılır, kenarda
+   * sıva çatlar. Deliğin üstü hemen çökmez: `binaDenge` taşıyıcıya bakar.
+   * Cephesi dökülen penceredeki asker dışarı savrulur; bina ayakta kalır.
+   */
   private binaHasar(x: number, y: number, r: number): void {
     const etki = r * 0.45 + 2;
     const rr = this.rng;
     for (const b of this.binalar) {
       if (x < b.x - etki || x > b.x + b.sutun * HUCRE + etki) continue;
+      this.nobetEsle(b);
       let degisti = false;
       for (let c = 0; c < b.sutun; c++) {
         const cx = b.x + (c + 0.5) * HUCRE;
@@ -823,54 +925,126 @@ export class Dunya {
           const i = k * b.sutun + c;
           if (!b.h[i]) continue;
           const cy = taban - (k + 0.5) * HUCRE - b.dy[i];
-          if (Math.hypot(cx - x, cy - y) >= etki) continue;
+          const q = Math.hypot(cx - x, cy - y) / etki;
+          if (q >= 1) continue;
+          // Roket ilk vuruşta cepheyi açar (oda görünür); aynı yere ikinci vuruş duvarı deler.
+          // Bomba ve araç patlaması (r ≥ 24) tek vuruşta deler.
+          let hasar = q < 0.36 ? (r >= 24 ? 4 : 3) : q < 0.72 ? 2 : 1;
+          degisti = true;
+          if (b.h[i] !== B_MOLOZ && b.kabuk[i] > 0) {
+            const al = Math.min(b.kabuk[i], hasar);
+            b.kabuk[i] -= al;
+            hasar -= al;
+            if (b.kabuk[i] === 0) {
+              // Cephe döküldü: sıva ve doğrama saçılır; arkasındaki asker açıkta kalır
+              if (rr() < 0.45) this.parca(P_TUGLA, cx, cy, (cx - x) * 6 + (rr() - 0.5) * 60, -40 - rr() * 90, 3, 1.1, (rr() - 0.5) * 14);
+              if (rr() < 0.35) this.parca(P_TOZ, cx, cy, (cx - x) * 2, -8, 0.7, 3);
+            }
+          }
+          // Patlamanın göbeğindeki asker savrulur; kenarındaki sağ kalır
+          if (q < 0.36) this.nobetAt(b, i, (cx - x) * 14 + (rr() - 0.5) * 120, -150 - rr() * 120, true);
+          if (hasar <= 0) continue;
+          b.govde[i] = Math.max(0, b.govde[i] - hasar);
+          if (b.govde[i] > 0) continue;
+          this.nobetAt(b, i, (cx - x) * 14 + (rr() - 0.5) * 120, -150 - rr() * 120, true);
           b.h[i] = 0;
           b.dy[i] = 0;
-          degisti = true;
+          b.vy[i] = 0;
           if (rr() < 0.75) this.parca(P_TUGLA, cx, cy, (cx - x) * 7 + (rr() - 0.5) * 70, -50 - rr() * 110, 4, 1.5, (rr() - 0.5) * 14);
         }
       }
       if (!degisti) continue;
       this.sac(P_TOZ, x, y, 5, 40, 0.9, 5);
-      // Sütunları aşağı sıkıştır: altı boşalan hücre düşer ve moloza döner
+      const dusen = this.binaDenge(b);
       let canli = 0;
-      for (let c = 0; c < b.sutun; c++) {
-        let w = 0;
-        for (let k = 0; k < b.satir; k++) {
-          const i = k * b.sutun + c;
-          if (!b.h[i]) continue;
-          if (k !== w) {
-            const j = w * b.sutun + c;
-            b.h[j] = B_MOLOZ;
-            b.dy[j] = (k - w) * HUCRE + b.dy[i];
-            b.vy[j] = b.vy[i];
+      for (const v of b.h) if (v && v !== B_MOLOZ) canli++;
+      const mx = b.x + (b.sutun * HUCRE) / 2;
+      if (!b.coktu && canli < b.ilk * 0.45) {
+        b.coktu = true;
+        // Kalanlar enkazla birlikte savrulur
+        const vardi = b.asker > 0;
+        for (const hc of b.nobet.slice()) this.nobetAt(b, hc, (rr() - 0.5) * 220, -160 - rr() * 140, true);
+        this.sozler.push({ metin: 'BİNA ÇÖKTÜ!', x: mx, y: this.yerY(mx) - b.satir * HUCRE - 8, t: 0, vurgu: false });
+        this.olaylar.push({ tip: 'cokus' });
+        this.sarsinti = Math.max(this.sarsinti, 0.9);
+        if (vardi && rr() < 0.5) this.sandiklar.push({ x: mx, y: this.yerY(mx) - 14, vy: -120, yerde: 0, tip: 1 + ((rr() * 3) | 0), parasut: false, cekiliyor: false });
+      } else if (dusen >= 8) {
+        this.olaylar.push({ tip: 'cokus' });
+        this.sarsinti = Math.max(this.sarsinti, 0.7);
+      }
+    }
+  }
+
+  /**
+   * Taşıyıcı denetimi. Bir hücre ya altındaki sağlam hücreye basar ya da aynı
+   * sırada, altı dolu bir hücreye en çok 2 hücre uzaktan asılır (lento, konsol).
+   * Tutunamayan hücre kopup düşer: bir kısmı havada dağılır, kalanı moloz olur.
+   * Moloz yük taşımaz. Düşen sağlam hücre sayısını döndürür.
+   */
+  private binaDenge(b: Bina): number {
+    const N = b.sutun;
+    const S = b.satir;
+    const r = this.rng;
+    const des = new Uint8Array(N * S);
+    const saglam = (i: number): boolean => b.h[i] !== 0 && b.h[i] !== B_MOLOZ;
+    for (let k = 0; k < S; k++) {
+      for (let c = 0; c < N; c++) {
+        const i = k * N + c;
+        if (saglam(i) && (k === 0 ? b.kot[c] < 1e8 : des[i - N] > 0)) des[i] = 1;
+      }
+      for (let c = 1; c < N; c++) {
+        const i = k * N + c;
+        if (saglam(i) && !des[i] && des[i - 1] > 0 && des[i - 1] < 3) des[i] = des[i - 1] + 1;
+      }
+      for (let c = N - 2; c >= 0; c--) {
+        const i = k * N + c;
+        const v = des[i + 1];
+        if (saglam(i) && v > 0 && v < 3 && (!des[i] || des[i] > v + 1)) des[i] = v + 1;
+      }
+    }
+    let dusen = 0;
+    for (let c = 0; c < N; c++) {
+      const cx = b.x + (c + 0.5) * HUCRE;
+      const taban = this.yerY(cx);
+      for (let k = 0; k < S; k++) {
+        const i = k * N + c;
+        const v = b.h[i];
+        if (!v || (v !== B_MOLOZ && des[i])) continue;
+        let w = k;
+        while (w > 0 && !b.h[(w - 1) * N + c]) w--;
+        if (v !== B_MOLOZ) {
+          dusen++;
+          this.nobetAt(b, i, (r() - 0.5) * 160, -120 - r() * 100, true);
+          if (r() < 0.4) {
+            // Havada dağılır
             b.h[i] = 0;
             b.dy[i] = 0;
             b.vy[i] = 0;
+            this.parca(P_TUGLA, cx, taban - (k + 0.5) * HUCRE, (r() - 0.5) * 70, -20 - r() * 60, 3, 1.3, (r() - 0.5) * 14);
+            continue;
           }
-          w++;
-          canli++;
         }
-      }
-      if (b.asker > 0 && canli < b.ilk * 0.45) {
-        // İçindekiler enkazla birlikte savrulur
-        for (let k = 0; k < b.asker; k++) {
-          this.askerEkle(T_TUFEK, b.x + (0.2 + rr() * 0.6) * b.sutun * HUCRE);
-          this.oldur(this.askerler.length - 1, (rr() - 0.5) * 220, -160 - rr() * 140, true);
-        }
-        b.asker = 0;
-        const mx = b.x + (b.sutun * HUCRE) / 2;
-        this.sozler.push({ metin: 'BİNA ÇÖKTÜ!', x: mx, y: this.yerY(mx) - b.satir * HUCRE - 8, t: 0, vurgu: false });
-        this.olaylar.push({ tip: 'cokus' });
-        if (rr() < 0.5) this.sandiklar.push({ x: mx, y: this.yerY(mx) - 14, vy: -120, yerde: 0, tip: 1 + ((rr() * 3) | 0), parasut: false, cekiliyor: false });
+        const j = w * N + c;
+        const dy = (k - w) * HUCRE + b.dy[i];
+        const vy = b.vy[i];
+        b.h[i] = 0;
+        b.dy[i] = 0;
+        b.vy[i] = 0;
+        b.h[j] = B_MOLOZ;
+        b.dy[j] = dy;
+        b.vy[j] = vy;
+        b.kabuk[j] = 0;
+        b.govde[j] = 2;
       }
     }
+    return dusen;
   }
 
   private binaAdim(dt: number): void {
     const r = this.rng;
     const h = this.heli;
     for (const b of this.binalar) {
+      this.nobetEsle(b);
       if (b.atisT > 0) b.atisT -= dt;
       // İki usta çalışınca 0,05 sn'de bir tuğla (yıkık bir ev ≈ 6 sn)
       if (b.onarimT > 0.1) {
@@ -882,7 +1056,15 @@ export class Dunya {
       for (let c = 0; c < b.sutun; c++) {
         if (Math.abs(this.yerY(b.x + (c + 0.5) * HUCRE) - b.kot[c]) < 2.5) continue;
         b.kot[c] = 1e9;
-        for (let k = 0; k < b.satir; k++) if (b.h[k * b.sutun + c]) b.h[k * b.sutun + c] = B_MOLOZ;
+        for (let k = 0; k < b.satir; k++) {
+          const i = k * b.sutun + c;
+          if (!b.h[i] || b.h[i] === B_MOLOZ) continue;
+          this.nobetAt(b, i, (r() - 0.5) * 120, -140, true);
+          b.h[i] = B_MOLOZ;
+          b.kabuk[i] = 0;
+          b.govde[i] = 2;
+        }
+        this.binaDenge(b);
       }
       for (let i = 0; i < b.h.length; i++) {
         if (b.dy[i] <= 0) continue;
@@ -902,15 +1084,10 @@ export class Dunya {
       b.sayac -= dt;
       if (b.sayac > 0) continue;
       b.sayac = 1.7 / b.asker + r() * 0.9;
-      // Ayakta kalan pencerelerden birinden ateş
-      let secilen = -1;
-      let say = 0;
-      for (let i = 0; i < b.h.length; i++) {
-        if (b.h[i] === B_PENCERE && b.dy[i] === 0 && r() < 1 / ++say) secilen = i;
-      }
-      if (secilen < 0) continue;
-      const cx = b.x + ((secilen % b.sutun) + 0.5) * HUCRE;
-      const cy = this.yerY(cx) - (Math.floor(secilen / b.sutun) + 0.5) * HUCRE;
+      // Nöbetçilerden biri kendi penceresinden ateş eder
+      if (b.nobet.length === 0) continue;
+      const secilen = b.nobet[(r() * b.nobet.length) | 0];
+      const [cx, cy] = this.hucreXY(b, secilen);
       if (Math.hypot(h.x - cx, h.y - cy) > 150) continue;
       const aci = Math.atan2(h.y + h.vy * 0.4 - cy, h.x + h.vx * 0.4 - cx) + (r() - 0.5) * 0.2;
       this.mermiler.push({ tip: M_DKURSUN, x: cx, y: cy, vx: Math.cos(aci) * 150, vy: Math.sin(aci) * 150, omur: 1.5, yas: 0, hedef: null });
@@ -1052,11 +1229,24 @@ export class Dunya {
     if (PUAN[tip] >= 50) this.sozler.push({ metin: `+${p}`, x, y, t: 0, vurgu: false });
   }
 
+  /** `xi` sağlam bir bina temelinin üstünde mi? Temel toprağı tutar. */
+  private temelVar(xi: number): boolean {
+    for (const b of this.binalar) {
+      const c = Math.floor((xi - b.x) / HUCRE);
+      if (c >= 0 && c < b.sutun && b.h[c] !== 0 && b.h[c] !== B_MOLOZ && b.kot[c] < 1e8) return true;
+    }
+    return false;
+  }
+
   private krater(x: number, r: number, derin: number, sinir = 11): void {
     const x0 = Math.max(0, Math.floor(x - r));
     const x1 = Math.min(DUNYA_G, Math.ceil(x + r));
+    // Sığ patlama sağlam temelin altını oymaz (yoksa duvara değen her roket binayı
+    // dilim dilim moloza çeviriyordu); derin kazan bomba ve mayın oyar
+    const sig = sinir <= 11;
     for (let xi = x0; xi <= x1; xi++) {
       if (onMesafe(xi) < 6) continue; // siperin altı oyulmaz
+      if (sig && this.temelVar(xi)) continue;
       const d = (xi - x) / r;
       const k = 1 - d * d;
       if (k <= 0) continue;
@@ -1082,6 +1272,7 @@ export class Dunya {
     if (x1 <= x0) return;
     for (let xi = x0; xi <= x1; xi++) {
       if (onMesafe(xi) < 10) continue; // siperin içine yığılmaz
+      if (this.temelVar(xi)) continue; // sağlam temel yerinden oynamaz
       const d = (xi - x) / r;
       const k = 1 - d * d;
       if (k <= 0) continue;
@@ -1092,7 +1283,7 @@ export class Dunya {
     let once = this.yer[x0 - 1];
     for (let xi = x0; xi < x1; xi++) {
       const simdi = this.yer[xi];
-      if (onMesafe(xi) >= 10) this.yer[xi] = (once + 2 * simdi + this.yer[xi + 1]) / 4;
+      if (onMesafe(xi) >= 10 && !this.temelVar(xi)) this.yer[xi] = (once + 2 * simdi + this.yer[xi + 1]) / 4;
       once = simdi;
     }
   }
@@ -1681,6 +1872,19 @@ export class Dunya {
         evx = 0;
       }
     }
+    // Penceredeki nöbetçi: açıktaki piyadeden sonra gelir
+    for (const b of this.binalar) {
+      for (const hc of b.nobet) {
+        const [cx, cy] = this.hucreXY(b, hc);
+        const d = Math.hypot(cx - mx, cy - my);
+        if (d < 118 && d + 25 < enP) {
+          enP = d + 25;
+          ex = cx;
+          ey = cy;
+          evx = 0;
+        }
+      }
+    }
     for (const o of this.havalar) {
       if (o.tip === T_NAKLIYE || o.dusuyor) continue;
       const d = Math.hypot(o.x - mx, o.y - my);
@@ -1760,6 +1964,7 @@ export class Dunya {
       let hx = 0;
       let hy = 0;
       let enR = 1e9;
+      let pencere = false;
       // Roket menzili ekranda kalır (iki cephede kamera daha ortada)
       const RM = 150;
       for (const a of this.araclar) {
@@ -1786,15 +1991,17 @@ export class Dunya {
       }
       if (!hedef) {
         // İçinden ateş edilen bina
+        // Roket duvarı değil nöbetçinin penceresini arar: bina ayakta kalır, adam gider
         for (const b of this.binalar) {
-          if (b.asker <= 0) continue;
-          const bx = b.x + (b.sutun * HUCRE) / 2;
-          const by = this.yerY(bx) - b.satir * HUCRE * 0.45;
-          const d = Math.hypot(bx - h.x, by - h.y);
-          if (d < RM && d + 60 < enR) {
-            enR = d + 60;
-            hx = bx;
-            hy = by;
+          for (const hc of b.nobet) {
+            const [bx, by] = this.hucreXY(b, hc);
+            const d = Math.hypot(bx - h.x, by - h.y);
+            if (d < RM && d + 60 < enR) {
+              enR = d + 60;
+              hx = bx;
+              hy = by;
+              pencere = true;
+            }
           }
         }
         // Kalabalık piyade
@@ -1808,6 +2015,7 @@ export class Dunya {
             enR = d;
             hx = s.x;
             hy = s.y - 4;
+            pencere = false;
           }
         }
       }
@@ -1819,7 +2027,13 @@ export class Dunya {
         const ox = h.x - h.yon * 2;
         const oy = h.y + 8;
         const aci = Math.atan2(hy - oy, hx - ox);
-        this.mermiler.push({ tip: M_ROKET, x: ox, y: oy, vx: Math.cos(aci) * 130 + h.vx * 0.5, vy: Math.sin(aci) * 130 + 20, omur: 1.6, yas: 0, hedef });
+        const m: Mermi = { tip: M_ROKET, x: ox, y: oy, vx: Math.cos(aci) * 130 + h.vx * 0.5, vy: Math.sin(aci) * 130 + 20, omur: 1.6, yas: 0, hedef };
+        if (pencere && !hedef) {
+          // Güdümsüz roket pencereyi tam tutturamaz: çoğu kez yanına düşüp cepheyi açar
+          m.nx = hx + (r() - 0.5) * ROKET_SACILMA;
+          m.ny = hy + (r() - 0.5) * ROKET_SACILMA;
+        }
+        this.mermiler.push(m);
         this.olaylar.push({ tip: 'roket' });
       }
     }
@@ -2316,6 +2530,11 @@ export class Dunya {
           // Güdümlü füzeler hedefi bırakmaz; güdümsüz roket yalnız hafifçe döner
           const don = m.tip === M_ROKET ? 3.2 : 8;
           aci += sinirla(fark, -don * dt, don * dt);
+        } else if (m.nx !== undefined && m.ny !== undefined && m.yas > 0.12) {
+          let fark = Math.atan2(m.ny - m.y, m.nx - m.x) - aci;
+          while (fark > Math.PI) fark -= Math.PI * 2;
+          while (fark < -Math.PI) fark += Math.PI * 2;
+          aci += sinirla(fark, -5 * dt, 5 * dt);
         }
         const hiz = Math.min(m.tip === M_AAM ? 520 : 400, Math.hypot(m.vx, m.vy) + 520 * dt);
         m.vx = Math.cos(aci) * hiz;
@@ -2368,9 +2587,34 @@ export class Dunya {
               else this.havaHasar(o, Math.max(0.25, this.dn.topArac));
             }
           }
-          if (!bitti && patlar && this.binaCarp(m.x, m.y)) {
+          if (!bitti && patlar && m.nx !== undefined && m.ny !== undefined) {
+            // Pencereye nişanlı roket: oraya varınca patlar; ıskalarsa sıradan rokete döner
+            const dn = Math.hypot(m.x - m.nx, m.y - m.ny);
+            if (dn < 2 || (dn > (m.nd ?? 1e9) && dn < 9)) {
+              // Vardı ya da en yakın noktayı geçti
+              bitti = true;
+              patla = true;
+            } else if (dn > (m.nd ?? 1e9)) m.nx = undefined;
+            else m.nd = dn;
+          } else if (!bitti && patlar && this.binaCarp(m.x, m.y)) {
             bitti = true;
             patla = true;
+          }
+          if (!bitti && m.tip === M_KURSUN) {
+            // Top mermisi pencereden girer: nöbetçiyi vurabilir, vuramazsa sindirir
+            for (const b of this.binalar) {
+              if (bitti || b.nobet.length === 0 || m.x < b.x - 4 || m.x > b.x + b.sutun * HUCRE + 4) continue;
+              for (const hc of b.nobet) {
+                const [cx, cy] = this.hucreXY(b, hc);
+                if (Math.abs(m.x - cx) > 3 || Math.abs(m.y - cy) > 3) continue;
+                bitti = true;
+                this.parca(P_KIVILCIM, m.x, m.y, -m.vx * 0.15 + (r() - 0.5) * 60, -50 - r() * 50, 0.3);
+                // Tahkimli pencere (kum torbası, çelik kepenk) nöbetçiyi daha iyi korur
+                if (r() < (b.kabuk[hc] > 0 ? PENCERE_VURUS * (1 - 0.3 * b.kat[hc]) : ACIK_VURUS)) this.nobetAt(b, hc, -m.vx * 0.1 + (r() - 0.5) * 40, -70 - r() * 40, false);
+                else if (r() < 0.12) b.sayac = Math.max(b.sayac, 0.45);
+                break;
+              }
+            }
           }
         } else if (!h.olu) {
           const yakin = m.tip === M_BOMBA ? Math.hypot(m.x - h.x, m.y - h.y) < 13 : Math.abs(m.x - h.x) < 19 && Math.abs(m.y - (h.y + 1)) < 8;

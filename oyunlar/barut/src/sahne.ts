@@ -16,7 +16,7 @@ import {
   SPR_UCAKSAVAR, SPR_UKULE, TANK_N, UCAKSAVAR_N, UKULE_N, SPR_DNAKLIYE, SPR_H_DNAKLIYE,
 } from './sprite';
 import { AKKOR, ATES, KAN, KURU_KAN, Tuval, yaziGenislik, type Sprite, type YaziSecenek } from './tuval';
-import { binaDerisi, ortaKatman, uzakKatman } from './dekor';
+import { binaDerisi, binaIci, ortaKatman, uzakKatman } from './dekor';
 
 /** Çizim ölçeği: 1 dünya birimi = K ekran pikseli. */
 export const K = 1.5;
@@ -646,20 +646,23 @@ export class Sahne {
         const mx = b.x + (N * HUCRE) / 2;
         t.yazi('!'.repeat(b.asker), this.X(mx), this.Y(d.yerY(mx)) - b.satir * B - 22, { hiza: 0, olcek: 3, kenar: 255, vurgu: KAN });
       }
-      const ayakta = (c: number, r: number): boolean => c >= 0 && c < N && r >= 0 && r < b.satir && b.h[r * N + c] !== 0 && b.dy[r * N + c] === 0;
-      let pencere = 0;
+      const S = b.satir;
+      const ic = binaIci(b.tur);
+      const ayakta = (c: number, r: number): boolean => c >= 0 && c < N && r >= 0 && r < S && b.h[r * N + c] !== 0 && b.dy[r * N + c] === 0;
+      /** Hücrenin cephesi yerinde mi (moloz ve içi açılmış hücre değil)? */
+      const cepheli = (c: number, r: number): boolean => ayakta(c, r) && b.h[r * N + c] !== B_MOLOZ && b.kabuk[r * N + c] > 0;
       for (let c = 0; c < N; c++) {
         const taban = this.Y(d.yerY(b.x + (c + 0.5) * HUCRE));
         const x = x0 + c * B;
-        for (let r = 0; r < b.satir; r++) {
+        for (let r = 0; r < S; r++) {
           const i = r * N + c;
           const tur = b.h[i];
           if (!tur) continue;
           const y = taban - (r + 1) * B - Math.round(b.dy[i] * K);
-          const sol = c > 0 && !ayakta(c - 1, r);
-          const sag = c < N - 1 && !ayakta(c + 1, r);
-          const ust = !ayakta(c, r + 1);
           if (tur === B_MOLOZ) {
+            const sol = c > 0 && !ayakta(c - 1, r);
+            const sag = c < N - 1 && !ayakta(c + 1, r);
+            const ust = !ayakta(c, r + 1);
             // Moloz: kırık tuğla, sıva parçası, aralarında boşluk; üstü dişli
             for (let py = 0; py < B; py++) {
               for (let px = 0; px < B; px++) {
@@ -682,37 +685,115 @@ export class Sahne {
             continue;
           }
           const sx0 = c * B;
-          const sy0 = (b.satir - 1 - r) * B;
-          const ustKirik = ust && r < b.satir - 1 && deri.g[(sy0 - 1) * deri.w + sx0 + 2] !== 0;
+          const sy0 = (S - 1 - r) * B;
+          const acik = b.kabuk[i] === 0;
+          // Komşular: 0 cepheli (düz devam), 1 içi açık (kırık kenar, arkası oda), 2 yok (kırık kenar, arkası gök)
+          const komsu = (dc: number, dr: number): number => (cepheli(c + dc, r + dr) ? 0 : ayakta(c + dc, r + dr) && b.h[(r + dr) * N + c + dc] !== B_MOLOZ ? 1 : 2);
+          const kS = c > 0 ? komsu(-1, 0) : 0;
+          const kG = c < N - 1 ? komsu(1, 0) : 0;
+          const kU = r < S - 1 && deri.g[(sy0 - 1) * deri.w + sx0 + 2] !== 0 ? komsu(0, 1) : 0;
+          const kA = r > 0 ? komsu(0, -1) : 0;
+          const kat = b.kat[i];
+          const tam = 2 + kat;
+          const yara = acik ? 0 : 1 - b.kabuk[i] / tam;
           for (let py = 0; py < B; py++) {
             for (let px = 0; px < B; px++) {
-              let v = deri.g[(sy0 + py) * deri.w + sx0 + px];
-              if (!v) continue;
-              // Kırık kenarlar: girinti, mürekkep, açıkta tuğla
-              let ic = 99;
-              if (sol) ic = Math.min(ic, px - (kes(py + r * B + tohum, c) < 0.4 ? 1 : 0));
-              if (sag) ic = Math.min(ic, B - 1 - px - (kes(py + r * B + tohum, c + 9) < 0.4 ? 1 : 0));
-              if (ustKirik) ic = Math.min(ic, py - (kes(px + c * B + tohum, r + 5) < 0.4 ? 1 : 0));
-              if (ic < 0) continue;
-              if (ic === 0) v = 1;
-              else if (ic === 1) v = (py + r * B) % 3 === 2 ? 112 : 170;
+              const di = (sy0 + py) * deri.w + sx0 + px;
+              if (!deri.g[di]) continue;
+              // Kenara uzaklık (dişli): gök tarafı ve oda tarafı ayrı tutulur
+              const uS = px - (kes(py + r * B + tohum, c) < 0.4 ? 1 : 0);
+              const uG = B - 1 - px - (kes(py + r * B + tohum, c + 9) < 0.4 ? 1 : 0);
+              const uU = py - (kes(px + c * B + tohum, r + 5) < 0.4 ? 1 : 0);
+              const uA = B - 1 - py - (kes(px + c * B + tohum, r + 13) < 0.4 ? 1 : 0);
+              let gok = 99;
+              if (kS === 2) gok = Math.min(gok, uS);
+              if (kG === 2) gok = Math.min(gok, uG);
+              if (kU === 2) gok = Math.min(gok, uU);
+              if (kA === 2) gok = Math.min(gok, uA);
+              if (gok < 0) continue;
+              let v: number;
+              if (acik) {
+                // İçi açılmış hücre: oda kesiti; göğe bakan kenarı mürekkep
+                v = ic.g[di] || 85;
+                if (gok === 0) v = 1;
+              } else {
+                let oda = 99;
+                if (kS === 1) oda = Math.min(oda, uS);
+                if (kG === 1) oda = Math.min(oda, uG);
+                if (kU === 1) oda = Math.min(oda, uU);
+                if (kA === 1) oda = Math.min(oda, uA);
+                const en = Math.min(gok, oda);
+                v = deri.g[di];
+                if (kat > 0 && v >= 200) {
+                  // Yeniden örülmüş duvar: 1 sıvasız briket, 2 perçinli çelik levha
+                  const gx = sx0 + px;
+                  const gy = sy0 + py;
+                  if (kat === 1) v = gy % 3 === 2 || (gx + (Math.floor(gy / 3) % 2) * 3) % 6 === 0 ? 128 : 170;
+                  else v = py === 0 ? 170 : px === B - 1 || py === B - 1 ? 85 : (px === 1 || px === 4) && py === 2 ? 1 : 128;
+                }
+                if (oda < 0) v = ic.g[di] || 85;
+                else if (en === 0) v = 1;
+                else if (en === 1) v = (py + r * B) % 3 === 2 ? 112 : 170;
+                else if (yara > 0 && v !== 1) {
+                  // Çatlak cephe: sıva yer yer dökülür, altından tuğla görünür; kılcal çatlaklar
+                  const gx = sx0 + px;
+                  const gy = sy0 + py;
+                  const kay = Math.floor(kes(gy >> 1, 7 + tohum) * 3);
+                  if (kes(Math.floor((gx + kay) / 3) + tohum, (gy >> 1) * 3 + 11) < yara * 0.75) v = gy % 3 === 2 || (gx + (Math.floor(gy / 3) % 2) * 3) % 6 === 0 ? 85 : 128;
+                  if (kes(gx * 3 + tohum, gy * 5 + 2) < 0.03 + yara * 0.05) v = 1;
+                }
+              }
               koy(x + px, y + py, v === 1 ? 0 : v);
             }
           }
-          if (tur === B_PENCERE) {
-            // İçerideki asker: pencerede miğfer ve dışarı uzanan namlu
-            if (pencere++ < b.asker) {
-              t.kutu(x + 3, y + 2, 3, 1, 0);
-              t.kutu(x + 2, y + 3, 5, 1, 0);
-              t.kutu(x + 3, y + 4, 3, 1, 0);
-              t.kutu(x - 1, y + 5, 5, 1, 0);
+          if (tur === B_PENCERE && kat > 0 && !acik) {
+            // Tahkimli pencere: denizlikte kum torbaları; ikinci katta üstte çelik siperlik
+            for (let px = -1; px < B + 1; px++) {
+              koy(x + px, y + B - 2, (px + 1) % 4 === 3 ? 85 : 213);
+              koy(x + px, y + B - 1, (px + 3) % 4 === 3 ? 85 : 170);
+              koy(x + px, y + B - 3, 0);
             }
-            if (b.atisT > 0 && b.atisHucre === i) {
-              t.daire(x - 2, y + 5, 3, 0, ATES);
-              t.vurgu(x - 2, y + 5, AKKOR);
+            if (kat > 1) {
+              t.kutu(x - 1, y - 1, B + 2, 2, 128);
+              t.kutu(x - 1, y + 1, B + 2, 1, 0);
             }
           }
+          if (b.atisT > 0 && b.atisHucre === i) {
+            const yn = d.heli.x < b.x + (c + 0.5) * HUCRE ? -1 : 1;
+            t.daire(x + 3 + yn * 6, y + 4, 3, 0, ATES);
+            t.vurgu(x + 3 + yn * 6, y + 4, AKKOR);
+          }
         }
+      }
+      // Nöbetçiler: pencerede miğfer, helikoptere dönük namlu
+      for (const hc of b.nobet) {
+        if (b.h[hc] !== B_PENCERE || b.dy[hc] > 0) continue;
+        const c = hc % N;
+        const r = Math.floor(hc / N);
+        const x = x0 + c * B;
+        const y = this.Y(d.yerY(b.x + (c + 0.5) * HUCRE)) - (r + 1) * B;
+        const yn = d.heli.x < b.x + (c + 0.5) * HUCRE ? -1 : 1;
+        if (b.kabuk[hc] === 0) {
+          // Cephesi dökülmüş: odada açıkta, diz çökmüş nişan alıyor (açık renk çevre çizgisiyle seçilir)
+          t.kutu(x, y - 1, 6, 5, 213);
+          t.kutu(x - 1, y + 4, 8, 6, 213);
+          t.kutu(x + 1, y, 4, 1, 0);
+          t.kutu(x, y + 1, 6, 1, 0);
+          t.kutu(x + 1, y + 2, 4, 2, 0);
+          t.nokta(x + (yn > 0 ? 4 : 1), y + 2, 213);
+          t.kutu(x + 1, y + 5, 4, 4, 0);
+          t.kutu(x, y + 8, 6, 1, 0);
+          t.kutu(yn > 0 ? x + 3 : x - 5, y + 5, 8, 1, 0);
+          continue;
+        }
+        // Sinmişken (ateş arası uzunsa) başını eğer
+        const egik = b.sayac > 0.5 && b.atisT <= 0 ? 1 : 0;
+        t.kutu(x, y + egik, 6, 6 - egik, 213);
+        t.kutu(x + 1, y + 1 + egik, 4, 1, 0);
+        t.kutu(x, y + 2 + egik, 6, 1, 0);
+        t.kutu(x + 1, y + 3 + egik, 4, 3 - egik, 0);
+        t.nokta(x + (yn > 0 ? 4 : 1), y + 3 + egik, 213);
+        if (!egik) t.kutu(yn > 0 ? x + 5 : x - 5, y + 5, 6, 1, 0);
       }
     }
   }
