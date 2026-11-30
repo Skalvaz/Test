@@ -12,7 +12,7 @@ import {
 import {
   ALOUETTE_N, SPR_ALOUETTE, SPR_H_ALOUETTE, HARRIER_N, SPR_HARRIER, SPR_H_HARRIER, KOBRA_N, SPR_KOBRA, SPR_H_KOBRA, HUEY_N, SPR_HUEY, SPR_H_HUEY, DHELI_N, HELI_N, JEEP_N, JET_N, KAMYON_N, SPR_H_JEEP, SPR_JEEP, KULE_N, NAKLIYE_N, SPR_AGAC, SPR_ARABA, SPR_BARIYER, SPR_DUVAR, SPR_LAMBA,
   SPR_LEVHA, SPR_VARIL, SPR_DHELI, SPR_H_DHELI, SPR_H_HELI, SPR_H_JET, SPR_H_KAMYON, SPR_H_TANK, SPR_H_UCAKSAVAR, SPR_GOMU, SPR_HELI, SPR_JET, SPR_KAMYON,
-  SPR_KASK, SPR_KIRPI, SPR_KULE, SPR_MAYIN, SPR_NAKLIYE, SPR_SANDIK, SPR_SIMGE_HELI, SPR_SIMGE_SIPER, SPR_TANK,
+  SPR_KASK, SPR_KIRPI, SPR_KULE, SPR_MAYIN, SPR_NAKLIYE, SPR_SANDIK, SPR_SIMGE_ARAC, SPR_SIMGE_HELI, SPR_SIMGE_SIPER, SPR_TANK,
   SPR_UCAKSAVAR, SPR_UKULE, TANK_N, UCAKSAVAR_N, UKULE_N,
 } from './sprite';
 import { AKKOR, ATES, KAN, KURU_KAN, Tuval, yaziGenislik, type Sprite, type YaziSecenek } from './tuval';
@@ -2225,6 +2225,9 @@ export class Sahne {
 
   private cubuk(x: number, y: number, oran: number): void {
     const t = this.t;
+    // Can azalınca (%30'un altı) çerçeve kırmızı yanıp söner: göz çubuğa gitsin
+    const uyari = oran < 0.3 && Math.floor(this.d.zaman * 4) % 2 === 0;
+    if (uyari) t.kutu(x - 2, y - 2, 90, 15, 0, KAN);
     t.kutu(x, y, 86, 11, 0);
     t.kutu(x + 1, y + 1, 84, 9, 255);
     const w = Math.round(82 * sinirla(oran, 0, 1));
@@ -2269,15 +2272,20 @@ export class Sahne {
     t.kutu(b.x - 5, b.y - 4, 3, 2, 254);
     // Bomba sayısı: düğmenin üstünde küçük kutular; sıradaki dolarken yükselir
     const n = d.bomba.enCok;
-    const x0 = b.x - Math.round((n * 9 - 3) / 2);
+    const x0 = Math.min(EK - 4 - n * 10, b.x - Math.round((n * 10 - 4) / 2));
     for (let i = 0; i < n; i++) {
-      const x = x0 + i * 9;
+      const x = x0 + i * 10;
       const y = b.y - b.r - 16;
+      // Açık çerçeve + mürekkep kutu: koyu toprağın üstünde de sayılır
+      // (eskiden dolu bomba siyah zeminde siyah kutuydu, görünmüyordu)
+      t.kutu(x - 2, y - 2, 10, 14, 254);
       t.kutu(x - 1, y - 1, 8, 12, 0);
-      t.kutu(x, y, 6, 10, i < d.bomba.adet ? 0 : 255, i < d.bomba.adet && d.guc.bomba > 0 ? KAN : 0);
+      const dolu = i < d.bomba.adet;
+      t.kutu(x, y, 6, 10, dolu ? 0 : 170, dolu && d.guc.bomba > 0 ? KAN : 0);
+      if (dolu) t.kutu(x + 1, y + 1, 1, 3, 254);
       if (i === d.bomba.adet) {
-        const dolu = Math.round(d.bomba.dolum * 10);
-        if (dolu > 0) t.kutu(x, y + 10 - dolu, 6, dolu, 128);
+        const dolan = Math.round(d.bomba.dolum * 10);
+        if (dolan > 0) t.kutu(x, y + 10 - dolan, 6, dolan, 85);
       }
     }
   }
@@ -2347,7 +2355,7 @@ export class Sahne {
 
   private hud(a: Arayuz): void {
     const { t, d } = this;
-    t.ciz(SPR_SIMGE_HELI, 10, 14);
+    t.ciz(SPR_SIMGE_ARAC[d.dn.tur] ?? SPR_SIMGE_HELI, 9, 15);
     this.cubuk(36, 14, d.heli.can / d.heli.enCan);
     t.ciz(SPR_SIMGE_SIPER, 10, 33);
     this.cubuk(36, 33, d.siperCan / 100);

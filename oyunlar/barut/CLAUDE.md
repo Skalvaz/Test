@@ -193,6 +193,13 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   neredeyse hiç kullanmaz (düşmanın 50 birim gerisinde durur, üstüne
   gitmez). Jetin insan elinde ağırdan iyi olup olmadığı ÖLÇÜLMEDİ. Yeni araç
   ya da geliştirme ekleyince bu tabloyu yeniden ölç.
+- HUD simgesi araca göre (`SPR_SIMGE_ARAC[Donanim.tur]`, 23×9, `sprite()`
+  ile harf harf çizili; oranlar asıl sprite'ın 23 piksele küçültülmüş
+  siluetinden). Eskiden jet uçarken de helikopter simgesi duruyordu. Yeni
+  araç eklerken bu diziye de simge ekle (sıra = `tur`). Can %30'un altına
+  inince çubuğun çerçevesi kırmızı yanıp söner. Bomba sayacının kutuları
+  açık çerçevelidir: dolu bomba siyah kutuydu, koyu toprağın üstünde hiç
+  görünmüyordu. HUD öğesi eklerken hem açık gök hem koyu toprak üstünde bak.
 - Yeni helikopter eklemek: `sprite.ts`'te sprite + `*_N` + hurda,
   `sahne.ts` `HELI_CIZIM`e satır (sıra = `Donanim.tur`), `hangarEkran.ts`
   `SPR`, `hangar.ts` `HELILER`de `yakinda`yı kaldır. Sprite için örnek şart:
