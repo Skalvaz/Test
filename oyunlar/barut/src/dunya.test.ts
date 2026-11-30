@@ -487,4 +487,49 @@ describe('BARUT simülasyonu', () => {
     expect(sag).toBeGreaterThan(6);
     expect(sag).toBeLessThan(32);
   });
+
+  it('paraşütçü uçağı dört asker bırakır; süzülerek inip yürürler', () => {
+    type Ic = {
+      dogur(tip: number, sira: number, yan: number): void;
+      havalar: { tip: number; yuk: number; x: number }[];
+      askerler: { dost: boolean; durum: number; x: number; y: number }[];
+      kuyruk: { tip: number }[];
+      dalgaBaslat(): void;
+      dalga: number;
+    };
+    const d = new Dunya(566, 21);
+    const ic = d as unknown as Ic;
+    d.basla();
+    ic.kuyruk.length = 0;
+    ic.askerler = ic.askerler.filter((s) => s.dost);
+    d.heli.x = 300; // öbür cephede: karışmasın
+    ic.dogur(13, 0, 1);
+    expect(ic.havalar.length).toBe(1);
+    let havada = 0;
+    let enYuksek = 1e9;
+    for (let i = 0; i < 16 / ADIM; i++) {
+      d.heli.can = 100;
+      d.siperCan = 100;
+      ic.kuyruk.length = 0;
+      d.adim(ADIM);
+      const inen = ic.askerler.filter((s) => !s.dost && s.durum === 4);
+      havada = Math.max(havada, inen.length);
+      for (const s of inen) enYuksek = Math.min(enYuksek, s.y);
+    }
+    expect(havada).toBe(4);
+    expect(enYuksek).toBeLessThan(120); // yüksekten atladılar
+    // Uçak öbür kenardan çıktı; inenler sağ cephede, yerde
+    expect(ic.havalar.filter((h) => h.tip === 13).length).toBe(0);
+    expect(ic.askerler.filter((s) => !s.dost && s.durum === 4).length).toBe(0);
+
+    // 4. dalgadan önce gelmez, 4. dalgada bir tane
+    const k = new Dunya(566, 5);
+    const kc = k as unknown as Ic;
+    k.basla();
+    for (let n = 1; n <= 4; n++) {
+      kc.dalga = n - 1;
+      kc.dalgaBaslat();
+      expect(kc.kuyruk.filter((q) => q.tip === 13).length).toBe(n >= 4 ? 1 : 0);
+    }
+  });
 });

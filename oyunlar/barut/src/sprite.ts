@@ -1284,6 +1284,21 @@ function hurda(s: Sprite, tohum: number, delikler: [number, number, number, numb
 }
 
 // Delikler: [x, y, yarıçap, açık mı (silueti koparır)]
+/**
+ * Düşmanın paraşütçü uçağı: dost nakliye uçağının düşman paletine çevrilmişi
+ * (gövde T2, kanat T3, motor T1, cam T5). Ayrı çizim değil: C-130 için düz
+ * yan görünüş bulununca ikisi birlikte yeniden çizilecek.
+ */
+export const SPR_DNAKLIYE = ((): Sprite => {
+  const harita: Record<number, number> = { [B]: T2, [T5]: T3, [T4]: T5, [T2]: T1, [T1]: M, [T3]: T1 };
+  const d = new Uint8Array(SPR_NAKLIYE.d.length);
+  for (let i = 0; i < d.length; i++) {
+    const c = SPR_NAKLIYE.d[i];
+    d[i] = c === 0 ? 0 : (harita[c - 1] ?? c - 1) + 1;
+  }
+  return { w: SPR_NAKLIYE.w, h: SPR_NAKLIYE.h, d, v: SPR_NAKLIYE.v };
+})();
+export const SPR_H_DNAKLIYE = hurda(SPR_DNAKLIYE, 29, [[58, 14, 6, 0], [9, 6, 4, 1], [86, 15, 4, 0]]);
 export const SPR_H_TANK = hurda(SPR_TANK, 3, [[45, 4, 7, 1], [22, 12, 3, 0], [63, 11, 2, 0]]);
 export const SPR_H_UCAKSAVAR = hurda(SPR_UCAKSAVAR, 5, [[34, 3, 7, 1], [56, 10, 3, 0]]);
 export const SPR_H_KAMYON = hurda(SPR_KAMYON, 7, [[24, 5, 8, 1], [63, 11, 3, 0], [40, 14, 2, 0]]);

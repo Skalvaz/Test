@@ -26,6 +26,8 @@ zamanla zemine karışıp araziyi yükseltir.
 
 ![Vurulan tanktan yanarak çıkan mürettebat](docs/murettebat.png)
 
+![Paraşütçü uçağı ve inen askerler](docs/parasut.png)
+
 ![Zemin sisi: önce (üstte) ve sonra](docs/sis.png)
 
 ![Piyade çeşitleri](docs/piyade.png)

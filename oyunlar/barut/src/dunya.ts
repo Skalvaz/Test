@@ -48,16 +48,20 @@ export const T_SUBAY = 10;
 export const T_KOPRUCU = 11;
 /** Makineli cip: hızlıdır, sipere sokulup seri atar; öbür cephedeyken geri dönmeye zorlar. */
 export const T_JEEP = 12;
+/** Paraşütçü uçağı: kendi cephesinin üstünden geçerken dört asker bırakır (4. dalgadan sonra). */
+export const T_PARA = 13;
 
 export const piyadeMi = (tip: number): boolean => tip === T_TUFEK || tip === T_ROKET || (tip >= T_MAKINELI && tip <= T_SUBAY);
 
-const PUAN = [10, 20, 50, 100, 80, 150, 200, 0, 25, 45, 60, 120, 70];
+const PUAN = [10, 20, 50, 100, 80, 150, 200, 0, 25, 45, 60, 120, 70, 130];
 
 // Asker durumları
 export const KOS = 0;
 export const NISAN = 1;
 export const PANIK = 2;
 export const YANIYOR = 3;
+/** Paraşütle iniyor: yere değince koşmaya başlar; havadayken vurulabilir, ateş etmez. */
+export const PARASUT = 4;
 
 // Mermi tipleri
 export const M_KURSUN = 0;
@@ -131,6 +135,8 @@ export const P_TOZ = 7;
 export const P_KULE = 8;
 export const P_KASK = 9;
 export const P_TUGLA = 10;
+/** Sahipsiz kalan paraşüt: sönerek süzülür (asker vurulunca ya da yere inince). */
+export const P_PARASUT = 11;
 
 /** Yıkılabilir binaların hücre boyu (dünya birimi). */
 export const HUCRE = 4;
@@ -1287,6 +1293,7 @@ export class Dunya {
   /** Askeri öldürür ve yerine bez bebek bırakır. */
   private oldur(i: number, ix: number, iy: number, patlama: boolean, yanik = false): void {
     const s = this.askerler[i];
+    if (s.durum === PARASUT) this.parca(P_PARASUT, s.x, s.y - 27, ix * 0.05, -6, 2.8);
     this.askerler.splice(i, 1);
     const r = this.rng;
     const b: Bez = {
@@ -1484,6 +1491,8 @@ export class Dunya {
     }
     if (n >= 3) for (let i = 0; i < Math.min(4, 1 + Math.floor((n - 3) / 2)); i++) liste.push(T_NISANCI);
     if (n >= 3) for (let i = 0; i < Math.min(3, 1 + Math.floor((n - 3) / 3)); i++) liste.push(T_JEEP);
+    // Paraşütçü uçağı: gök boş kalmasın (oynanış testi: ekranın üst yarısı hep boştu)
+    if (n >= 4) for (let i = 0; i < (n >= 8 ? 2 : 1); i++) liste.push(T_PARA);
     // Karıştır; ilk ikisi piyade olsun
     for (let i = liste.length - 1; i > 0; i--) {
       const j = (this.rng() * (i + 1)) | 0;
@@ -1540,6 +1549,17 @@ export class Dunya {
         tip, x: kenar(-10), y: 90 + r() * 80, vx: -60 * yan, vy: 0, can: 9, dusuyor: false, t: r() * 6, yon: -yan as 1 | -1, aci: 0,
         sayac: 2, seri: 0, birakX: 0, yuk: 0,
       });
+    } else if (tip === T_PARA) {
+      const y = 44 + r() * 18;
+      this.havalar.push({
+        tip, x: kenar(-70), y, vx: -100 * yan, vy: 0, can: 8, dusuyor: false, t: 0, yon: -yan as 1 | -1, aci: 0, sayac: 0, seri: 0,
+        // Siperin önüne 110–190 birim: indikleri yerden yürüyerek gelirler
+        birakX: on + yan * (190 - r() * 40), yuk: 4,
+      });
+      this.jetUyari = 1.6;
+      this.jetUyariY = y;
+      this.jetUyariYan = yan;
+      this.olaylar.push({ tip: 'jet' });
     } else if (tip === T_JET) {
       const y = 58 + r() * 50;
       const hedef = r() < 0.5 ? SIPER_X + (r() - 0.5) * 60 : this.heli.x;
@@ -1817,6 +1837,18 @@ export class Dunya {
       s.t += dt;
       s.sayac -= dt;
       if (s.atis > 0) s.atis -= dt;
+      if (s.durum === PARASUT) {
+        // Süzülerek iner, rüzgârda hafif sallanır; yere değince koşar
+        s.y += 40 * dt;
+        s.x += Math.sin(s.t * 1.6 + s.faz) * 5 * dt;
+        if (s.y >= this.yolY(s.x)) {
+          this.parca(P_PARASUT, s.x, s.y - 27, 0, 8, 0.9);
+          s.durum = KOS;
+          s.t = 0;
+          s.sayac = 0.8 + r() * 0.6;
+        }
+        continue;
+      }
       s.y = s.dost ? this.yerY(s.x) : this.yolY(s.x);
 
       if (s.dost && s.rol >= 4) {
@@ -1832,7 +1864,8 @@ export class Dunya {
         let enD = menzil;
         for (let k = 0; k < this.askerler.length; k++) {
           const o = this.askerler[k];
-          if (o.dost || o.durum === YANIYOR) continue;
+          // Yanan ve paraşütle inen hedef değil (yüksekteki paraşütçüyü siperden vurmak olmaz; onlar pilotun işi)
+          if (o.dost || o.durum === YANIYOR || o.durum === PARASUT) continue;
           // Duvardakiler kendi cephesine, kuledeki nöbetçi iki yana da bakar
           const d = s.rol === 2 ? Math.abs(o.x - s.x) : (o.x - s.x) * s.yon;
           if (d > 0 && d < enD) {
@@ -2233,6 +2266,19 @@ export class Dunya {
           this.mermiler.push({ tip: M_BOMBA, x: o.x, y: o.y + 6, vx: o.vx * 0.4, vy: 20, omur: 6, yas: 0, hedef: null });
         }
         if (o.vx < 0 ? o.x < -70 : o.x > DUNYA_G + 70) this.havalar.splice(i, 1);
+      } else if (o.tip === T_PARA) {
+        // Paraşütçü uçağı: bırakma noktasını geçince 0,45 sn arayla atlarlar
+        o.x += o.vx * dt;
+        if (o.yuk > 0 && (o.x - o.birakX) * o.vx >= 0 && o.sayac <= 0) {
+          o.yuk--;
+          o.sayac = 0.45;
+          const s = this.askerEkle(T_TUFEK, o.x);
+          s.y = o.y + 12;
+          s.durum = PARASUT;
+          s.t = 0;
+        }
+        if (o.can < 4 && r() < 0.3) this.parca(P_DUMAN, o.x - o.yon * 20, o.y, 0, -10, 1.1, 3.5);
+        if (o.vx < 0 ? o.x < -90 : o.x > DUNYA_G + 90) this.havalar.splice(i, 1);
       } else {
         // Dost nakliye: sandık bırakır
         o.x += o.vx * dt;
@@ -2460,6 +2506,9 @@ export class Dunya {
         p.vx *= 1 - dt * 3;
         p.vy += (-7 - p.vy) * dt * 3;
         p.boy += dt * 5;
+      } else if (tip === P_PARASUT) {
+        p.vx += (Math.sin(p.omur * 4 + p.aci) * 14 - p.vx) * dt * 2;
+        p.vy += (24 - p.vy) * dt * 2;
       } else {
         p.vy += (tip === P_KIVILCIM ? 300 : 430) * dt;
         p.aci += p.donus * dt;

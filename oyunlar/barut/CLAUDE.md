@@ -365,6 +365,23 @@ bize ait (o oyunun arayüzü, adları, varlıkları kopyalanmaz).
   onu duman içinde vuruyordu. Bu yüzden YANAN ASKER HEDEF DEĞİL (top, roket
   ve siper askerleri atlar). Deneme sahnesi: `dogur(tip, 0, 1)` + konum +
   `aracHasar(i, 999)`, zaman serisi 0,5 … 2,9 sn.
+- PARAŞÜTÇÜLER (`T_PARA` 13; 4. dalgadan sonra dalga başına 1, 8.'den sonra
+  2 uçak): oynanış testinin açık bulgusu ekranın üst yarısının hep boş
+  gök olmasıydı. Uçak kendi cephesinin kenarından girer (y 44–62, hız 100,
+  8 can, 130 puan; "UÇAK" uyarısı), siperin 150–190 birim önünde 0,45 sn
+  arayla dört asker bırakır, öbür kenardan çıkar. Asker `PARASUT` (4)
+  durumunda saniyede 40 birim süzülür (≈ 8 sn), yere değince `KOS`. Havadayken
+  helikopterin topu ve roketi vurur (menzile girmek için YÜKSELMEK gerekir);
+  siperdekiler ateş etmez (yatay menzil ölçtükleri için 250 birim yukarıdaki
+  askeri vuruyorlardı). Vurulunca ya da inince kubbe `P_PARASUT` parçacığı
+  olarak sönerek süzülür. Uçak sprite'ı AYRI ÇİZİM DEĞİL: `SPR_DNAKLIYE` dost
+  nakliyenin düşman paletine çevrilmişi (örnek kuralı: C-130 yan görünüşü
+  inince ikisi birlikte çizilecek). Yeni hava tipi eklerken `havaAdim`,
+  `havadakiler()` ve enkaz çiziminin `else` dalına düşmemesine bak (else =
+  dost nakliye / oyuncu enkazı).
+- Tank kule numarası çizimde eklenir (`RAKAM`, 3×5; `kes(a.dur, 7)` ile her
+  tanka ayrı 11–98): sprite'ın içindeyken sola bakan tankta aynalanıp "TS"
+  gibi okunuyordu. Sprite'a YAZI ve RAKAM koyma; aynalanır.
 - USTALAR (kullanıcı fikri: "adamlar gelip binaları onarsa, tatlı
   animasyonla"): dalga bitince `ustaGonder()` her cephede, içinde düşman
   olmayan hasarlı bina varsa (sipere en yakını) üsten iki usta çıkarır ve

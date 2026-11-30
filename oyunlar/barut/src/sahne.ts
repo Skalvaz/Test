@@ -5,15 +5,15 @@
  */
 import {
   BAGLAR, B_MOLOZ, B_PENCERE, DUNYA_G, Dunya, G, G_MAYIN, HUCRE, KOS, P_TUGLA, T_KOPRUCU, M_BOMBA, M_DKURSUN, M_DRPG, M_HAVAN, M_KURSUN, M_OBOMBA, M_ROKET, M_TOP, M_AAM, M_ATGM,
-  M_NISANCI, O_CIFT, O_HIZ, O_TAMIR, PANIK, T_MAKINELI, T_NISANCI, T_SUBAY, P_ATES, P_DUMAN, P_ENKAZ, P_KAN, P_KASK, P_KIVILCIM, P_KOVAN, P_KULE, P_TOPRAK,
-  P_TOZ, SIPER_X, SIPER_YARI, onMesafe, yanOf, T_HELI, T_JEEP, T_JET, T_KAMYON, T_ROKET, T_TANK, T_TUFEK, T_UCAKSAVAR, YANIYOR,
+  M_NISANCI, O_CIFT, O_HIZ, O_TAMIR, PANIK, T_MAKINELI, T_NISANCI, T_SUBAY, P_ATES, P_DUMAN, P_ENKAZ, P_KAN, P_KASK, P_KIVILCIM, P_KOVAN, P_KULE, P_PARASUT, P_TOPRAK,
+  P_TOZ, SIPER_X, SIPER_YARI, onMesafe, yanOf, T_HELI, T_PARA, PARASUT, T_JEEP, T_JET, T_KAMYON, T_ROKET, T_TANK, T_TUFEK, T_UCAKSAVAR, YANIYOR,
   type Asker,
 } from './dunya';
 import {
   ALOUETTE_N, SPR_ALOUETTE, SPR_H_ALOUETTE, HARRIER_N, SPR_HARRIER, SPR_H_HARRIER, KOBRA_N, SPR_KOBRA, SPR_H_KOBRA, HUEY_N, SPR_HUEY, SPR_H_HUEY, DHELI_N, HELI_N, JEEP_N, JET_N, KAMYON_N, SPR_H_JEEP, SPR_JEEP, KULE_N, NAKLIYE_N, SPR_AGAC, SPR_ARABA, SPR_BARIYER, SPR_DUVAR, SPR_LAMBA,
   SPR_LEVHA, SPR_VARIL, SPR_DHELI, SPR_H_DHELI, SPR_H_HELI, SPR_H_JET, SPR_H_KAMYON, SPR_H_TANK, SPR_H_UCAKSAVAR, SPR_GOMU, SPR_HELI, SPR_JET, SPR_KAMYON,
   SPR_KASK, SPR_KIRPI, SPR_KULE, SPR_MAYIN, SPR_NAKLIYE, SPR_SANDIK, SPR_SIMGE_ARAC, SPR_SIMGE_HELI, SPR_SIMGE_SIPER, SPR_TANK,
-  SPR_UCAKSAVAR, SPR_UKULE, TANK_N, UCAKSAVAR_N, UKULE_N,
+  SPR_UCAKSAVAR, SPR_UKULE, TANK_N, UCAKSAVAR_N, UKULE_N, SPR_DNAKLIYE, SPR_H_DNAKLIYE,
 } from './sprite';
 import { AKKOR, ATES, KAN, KURU_KAN, Tuval, yaziGenislik, type Sprite, type YaziSecenek } from './tuval';
 import { binaDerisi, ortaKatman, uzakKatman } from './dekor';
@@ -409,6 +409,19 @@ export class Sahne {
             for (let m = -gen; m <= gen; m++) t.vurgu(x + (sola ? 1 : -1) * (JET_N.ox - JET_N.lule[0] + k), y + m, k < 4 ? AKKOR : ATES);
           }
         }
+      } else if (o.tip === T_PARA) {
+        // Paraşütçü uçağı: dost nakliyenin koyu boyalısı, geldiği yöne bakar
+        const N = NAKLIYE_N;
+        const sola = o.vx < 0;
+        t.cizDon(SPR_DNAKLIYE, x, y, o.dusuyor ? o.aci * 0.4 : 0, sola, N.ox, N.oy);
+        if (!o.dusuyor) {
+          const p = Math.floor(d.zaman * 30) % 2 === 0 ? 9 : 4;
+          for (const [px, py] of N.pervane) {
+            const ex = x + (sola ? -1 : 1) * (px - N.ox);
+            t.cizgi(ex + 1, y - N.oy + py - 9, ex + 1, y - N.oy + py + 9, 170);
+            t.cizgi(ex, y - N.oy + py - p, ex, y - N.oy + py + p, 0);
+          }
+        }
       } else {
         const N = NAKLIYE_N;
         t.ciz(SPR_NAKLIYE, x - N.ox, y - N.oy);
@@ -591,6 +604,7 @@ export class Sahne {
         this.kirikPervane(mx, my, e.aci + 0.4, 44);
       }
       else if (e.tip === T_JET) t.cizDon(SPR_H_JET, x, y - 6 + bat, e.aci + 0.5, sola, JET_N.ox, JET_N.oy);
+      else if (e.tip === T_PARA) t.cizDon(SPR_H_DNAKLIYE, x, y - 8 + bat, e.aci + 0.35, sola, NAKLIYE_N.ox, NAKLIYE_N.oy);
       else {
         const cz = HELI_CIZIM[d.heli.tur];
         const ha = e.aci + 0.5;
@@ -1600,6 +1614,29 @@ export class Sahne {
     }
   }
 
+  /**
+   * Düşman paraşütü: koyu dilimli kubbe (sandığınki açık renk), ipler omuza
+   * iner; kubbe inişle birlikte hafif sallanır. Asker `adam()` ile altına çizilir.
+   */
+  private parasut(s: Asker): void {
+    const t = this.t;
+    const x = this.X(s.x);
+    if (x < -30 || x > EK + 30) return;
+    const y = this.Y(s.y);
+    const sal = Math.round(Math.sin(s.t * 1.6 + s.faz) * 2);
+    const R = 14;
+    const alt = y - 40;
+    for (let k = -R; k <= R; k++) {
+      const ust = Math.round(alt - Math.sqrt(R * R - k * k) * 0.8);
+      const dilim = Math.floor((k + R) / 5.8) % 2 === 0;
+      for (let f = ust + 1; f < alt; f++) t.nokta(x + sal + k, f, f === ust + 1 ? 170 : dilim ? 128 : 85);
+      t.nokta(x + sal + k, ust, 0);
+      // Etek dalgalı: dilim aralarında bir piksel yukarı
+      t.nokta(x + sal + k, alt - (Math.abs(k) % 6 === 3 ? 1 : 0), 0);
+    }
+    for (const k of [-R, -7, 0, 7, R]) t.cizgi(x + sal + k, alt, x + Math.sign(k) * 2, y - 19, 0);
+  }
+
   private adam(s: Asker): void {
     const t = this.t;
     const d = this.d;
@@ -1813,7 +1850,10 @@ export class Sahne {
   }
 
   private askerler(): void {
-    for (const s of this.d.askerler) this.adam(s);
+    for (const s of this.d.askerler) {
+      if (s.durum === PARASUT) this.parasut(s);
+      this.adam(s);
+    }
   }
 
   private bezler(): void {
@@ -2205,6 +2245,20 @@ export class Sahne {
         t.nokta(x - s * 0.4, y - 2 + c * 0.4, 0);
       } else if (tip === P_KOVAN) {
         t.cizgi(x, y, x + 1, y + 1, 85);
+      } else if (tip === P_PARASUT) {
+        // Sahipsiz paraşüt: kubbe söner (daralır, basıklaşır), ipler boşta sallanır
+        const k = Math.min(1, p.omur / Math.min(1.4, p.omur0));
+        const R = Math.max(4, Math.round(14 * (0.45 + 0.55 * k)));
+        const alt = Math.round(y);
+        for (let m = -R; m <= R; m++) {
+          const ust = Math.round(alt - Math.sqrt(R * R - m * m) * (0.35 + 0.45 * k));
+          const dilim = Math.floor((m + R) / 5.8) % 2 === 0;
+          for (let f = ust + 1; f < alt; f++) t.nokta(x + m, f, f === ust + 1 ? 170 : dilim ? 128 : 85);
+          t.nokta(x + m, ust, 0);
+          t.nokta(x + m, alt, 0);
+        }
+        const sal = Math.sin(p.omur * 7 + p.aci) * 3;
+        for (const m of [-R, 0, R]) t.cizgi(x + m, alt, x + m * 0.4 + sal, alt + 10 + 6 * k, 0);
       } else if (tip === P_KULE) {
         if (p.omur < 1 && Math.floor(d.zaman * 10) % 2 === 0) continue;
         t.cizDon(SPR_KULE, x, y - 5, p.aci, false);
