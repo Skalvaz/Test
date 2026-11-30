@@ -251,14 +251,15 @@
 /* Defter / Ayarlar: kasaba kartı satırı (kandil ikonu) */
 .f-kasaba-satir .f-ks-satir-ikon { width: 26px; height: 20px; flex: none; }
 
-/* Kasaba 2 (Ekim 2026): iş satırında işin haritadaki küçük resmi; açıklama iki satıra kadar. */
+/* Kasaba 2 (Ekim 2026): iş satırında işin haritadaki küçük resmi; açıklama üç satıra kadar
+   (iki satırda "Yap" düğmeli satırlarda 48 açıklamanın 30'u yarıda kesiliyordu; en uzunu 57 harf). */
 .f-onz-kaynak { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .f-ks-is { min-height: 68px; }
 .f-ks-ikon { width: 72px; height: 54px; border-radius: 12px; overflow: hidden; background: #140C1E; }
 .f-ks-ikon .f-onz { width: 100%; height: 100%; display: block; }
 .f-ks-ikon.f-sonuk .f-onz { filter: grayscale(.7) brightness(.72); }
 .f-ks-is.f-d-tacKilitli .f-ks-ikon .f-onz, .f-ks-is.f-d-sirada .f-ks-ikon .f-onz { filter: grayscale(.9) brightness(.55); }
-.f-ks-metin small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.f-ks-metin small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-height: 700px) {
   .f-ks-is { min-height: 62px; }
   .f-ks-ikon { width: 64px; height: 48px; }

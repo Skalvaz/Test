@@ -111,7 +111,7 @@ export function kasabaVm(ogretim = false): KasabaVM {
     mahalleler: MAHALLELER.map((_, m) => {
       const isler = KASABA_ISLERI.filter((x) => x.mahalle === m).map((x, i) => {
         const d = durumlar[m]?.[i] ?? (m === 2 ? 'haritaKilitli' : 'sirada');
-        return { id: x.id, ad: x.ad, aciklama: x.aciklama, maliyet: x.maliyet, tac: x.sira === 5, durum: d, eksik: d === 'yetersiz' ? x.maliyet - (ogretim ? 7 : 3) : 0 };
+        return { id: x.id, ad: x.ad, aciklama: x.aciklama, maliyet: x.maliyet, tac: x.sira === 5, durum: d, eksik: d === 'yetersiz' ? Math.max(1, x.maliyet - (ogretim ? 7 : 3)) : 0 };
       });
       return { indeks: m, acik: m <= 1, sirada: m <= (ogretim ? 0 : 1), yapilan: isler.filter((x) => x.durum === 'yapildi').length, isler };
     }),

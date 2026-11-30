@@ -258,7 +258,16 @@ geçerli: kullanıcıyla, kod yorumlarında ve commit mesajlarında Türkçe.
   hâlindeyken): bölünmüş ekranda dar pencere küçülmez; yön değişiminde ve dış
   genişlik > %10 değişince etiket sıfırlanıp iki kare sonra yeniden ölçülür.
   İlk dakikalar ölçümü (8 bölüm): tahmini 16,5 dk, 36 araya giren öğe, 522
-  kelime; içerik 40 + 8 Usta (en büyük elde tutma riski).
+  kelime (çoğu okunması gerekmeyen pano içeriği; zorunlu okuma bölüm başına
+  bir kısa balon). İçerik: 40 + 8 Usta, sonra ana düğme "Sonsuz Şenlik N"e
+  döner (üretilen bölümler, §10.7): oyun 40'ta bitmez.
+  7. dalga (30 Kasım): Kasaba panelinde iş açıklaması 2 → 3 satır
+  (`.f-ks-metin small`; "Yap" düğmeli satırda 48 açıklamanın 30'u "…" ile
+  kesiliyordu). DERS: `oynanis.mjs` çıktısını `HATA|hata|süre` ile süzme —
+  sonuç satırları `TAMAM` / `BAŞARISIZ (n)` ve çıkış kodudur. `goc`/`goc600`
+  yedek kartı (7 Kasım) eklendiğinden beri kartın arkasındaki düğüme
+  tıklayamayıp BAŞARISIZ bitiyordu, 10 Kasım'da yanlışlıkla "geçti" diye
+  raporlandı; betik artık kartı bekleyip "Sonra" ile kapatır (oyunda hata yok).
 - Görsel dil: mevcut tasarım (gece kasabası, ahşap HUD, parlak kapsüller)
   korunur. Kullanıcı "Kibrit Kutusu" (matbaa baskısı) ve "Kesme Kâğıt"
   (origami) yönlerini reddetti, mevcut hâli daha güzel buldu (`docs/tasarim/`).

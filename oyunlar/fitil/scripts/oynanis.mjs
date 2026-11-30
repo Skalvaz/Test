@@ -316,6 +316,16 @@ async function profilKos(browser, p) {
     if (!(await kasabaPaneliAcik())) hatalar.push(`[${p.ad}] kandil yettiği halde Kasaba paneli kendiliğinden yeniden açılmadı`);
     else await kare('kasaba-yeniden-acildi');
     await kasabaPaneliKapat();
+    // (YASAL-UYUM §3) 10+ bölümlü göç kaydı: haritaya ilk sakin dönüşte "Kaydını yedekle" kartı
+    // bir kez çıkar; Sonra ile kapanır (kapatılmazsa sonraki tıklamaların önünde kalır).
+    const onBolum = await page.evaluate(() => (window.__fitil.kayit().bolumler['10']?.yildiz ?? 0) >= 1);
+    if (onBolum) {
+      await bekleKosul(page, () => !!document.querySelector('.f-yedek-modal.f-giris'), null, 6000, 'yedek kartı (göç)').catch(() => hatalar.push(`[${p.ad}] 10+ bölümlü kayıtta yedek kartı çıkmadı`));
+      await page.waitForTimeout(400);
+      await kare('yedek-karti');
+      if (await page.locator('.f-yedek-modal').count()) await dugme('Sonra').click();
+      await bekleKosul(page, () => !document.querySelector('.f-yedek-modal'), null, 6000, 'yedek kartı kapandı');
+    }
     await page.waitForTimeout(800);
     await kare('kasaba-iskele-tamam');
     const kk = await page.evaluate(() => window.__fitil.kayit());
