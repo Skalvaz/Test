@@ -28,7 +28,7 @@ const ONEK = 'fitil.uretim.';
 /** Depoda tutulan en fazla günlük (bugün + 6 günlük arşiv + yarın) ve sonsuz üretim. */
 const EN_FAZLA_GUNLUK = 8;
 const EN_FAZLA_SONSUZ = 4;
-const SURUM = 1;
+const SURUM = 2;
 
 interface Is {
   id: number;

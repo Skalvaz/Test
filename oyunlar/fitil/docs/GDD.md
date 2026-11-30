@@ -799,6 +799,14 @@ Kartlar en fazla 4 cümlelik, kısa kültür notlarıdır; Ayarlar > Defter'den 
 - Bölüm `n` için tohum `1_000_000 + n` olur. Zorluk n ile yavaşça artar (hamle −1/10 bölüm, kat ve renk artışı).
 - Günlük ile aynı üretici ve süzme hattı kullanılır. Oyuncu oynarken bir sonraki bölüm arka planda üretilir.
 
+**Zengin Sonsuz (30 Kasım 2026).** Eski Sonsuz, Günün Şenliği'nin dar havuzunu kullanıyordu (yalnız topla / kafes / aydınlat / kaya, Körük yok): 40 bölümü bitiren oyuncu için son mahallelerden sonra yavan kalıyordu, Usta botu bölümleri 40–59 sn'de bitiriyordu. Yeni kural (yalnız Sonsuz; Günün Şenliği 14. bölümde açıldığı için AYNEN kalır):
+- Tahta 7–8 × 8–9, **Körük 20** (17. bölümden beri her bölümde olan düğme).
+- Hedef havuzu: topla, kafes, aydınlat, kaya, **is, dev fişek, fener**; 1–2 hedef. İlk hedefin türü sırayla gelir: bayram olmayan bölümler yedişerli öbeklerdir, her öbekte yedi tür birer kez (süzme zor türleri kayırdığı için rastgele seçimde ilk 13 bölümün 7'si fenerliydi).
+- Süs: ıslak barut öbeği (%30), **hava olayı** (%25; meltem ya da çisenti, üç satır).
+- **Her 5 bölümde bir bayram gecesi** (nefes): eşik 3, engelsiz tahta, "N kez 20–30+ reaksiyon" + toplama hedefi; süzme bandı 75–100.
+- Süzme bandı 62–88 (her 10 bölümde 1 puan aşağı, alt sınır 50; günlük 55–85). Süzmede geri besleme: bandı aşan aday sonrakileri sertleştirir (önce ikinci hedef zorunlu, sonra hamle −1 ve toplama +%15), banda giremeyen yumuşatır (hamle +1); hamle 16–28.
+- Ölçüm (1–40, tam Usta 40 tohum): ortalama ~%78 (48–95), bayramlar %98–100, süre 50–91 sn; üretim 0,3–2,6 sn (eski 1–7,7 sn). Acemi botu is / fener / dev fişek hedeflerini kovalamadığı için (amaç körü) oranı düşük çıkar (%0–25); 31–40. ana bölümlerde de öyledir (%0–17).
+
 ### 10.8 Can sistemi
 **YOKTUR.** Kaybetmenin tek sonucu Coşku Serisi'nin sıfırlanmasıdır. Tekrar dene düğmesi 1 sn'den kısa sürede yeni denemeyi başlatır.
 

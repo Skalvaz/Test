@@ -268,6 +268,20 @@ geçerli: kullanıcıyla, kod yorumlarında ve commit mesajlarında Türkçe.
   yedek kartı (7 Kasım) eklendiğinden beri kartın arkasındaki düğüme
   tıklayamayıp BAŞARISIZ bitiyordu, 10 Kasım'da yanlışlıkla "geçti" diye
   raporlandı; betik artık kartı bekleyip "Sonra" ile kapatır (oyunda hata yok).
+  8. dalga (30 Kasım, "devam"): Zengin Sonsuz Şenlik (GDD §10.7 eki). 40'tan
+  sonraki içerik Günün Şenliği'nin dar havuzuyla üretiliyordu (4 hedef türü,
+  Körük yok); artık `levels/uretici.ts` `zenginAday`: Körük 20, 7–8 sütun, is
+  / dev fişek / fener hedefleri, hava olayı, ilk hedef türü sırayla
+  (`sonsuzAnaHedef`), her 5 bölümde bayram gecesi, süzmede `sert` geri
+  beslemesi. Günün Şenliği birebir aynı (test: aday özeti sabit; günlüğe yeni
+  öğe EKLEME, 14. bölümde açılıyor). Üretim önbelleği `SURUM` 2 (eski Sonsuz
+  bölümleri atılır). Ölçüm: `npx tsx scripts/sonsuz-yaz.ts <klasör> 1-40` +
+  `npm run dogrula -- --dosya <klasör> --tohum 40 --acemi --acemi-tohum 40`
+  (bant/süre "HATA" satırları üretilen bölümde beklenir; Usta oranına ve
+  süreye bak); uygulamada duman testi `node scripts/sonsuz-oyna.mjs <url>
+  <klasör> 2 4 5 13`. Yan bulgu: 31–40. ana bölümler Acemi'ye göre hiç
+  ayarlanmadı (Acemi %0–17; bot is/fener/dev fişek/halka hedefini kovalamaz,
+  insan için kötümser) — kapalı testte "Oyun özeti" hunisinden bakılacak.
 - Görsel dil: mevcut tasarım (gece kasabası, ahşap HUD, parlak kapsüller)
   korunur. Kullanıcı "Kibrit Kutusu" (matbaa baskısı) ve "Kesme Kâğıt"
   (origami) yönlerini reddetti, mevcut hâli daha güzel buldu (`docs/tasarim/`).
@@ -294,6 +308,8 @@ npm run kalibre -- --bolum 6-25 --kural k24          # K24 eşikleri (+500 Acemi
 npm run bot -- --dagilim --bolum 1-12 --tohum 100 --acemi-tohum 60   # Usta+Acemi kazanma, 1/2/3★, puan yüzdelikleri, K22 önerisi
 npm run bot -- --muhur --bolum 6-40 --tohum 150 --acemi-tohum 300 --bas 2000   # mühür oranları, bant, eşik önerisi (2 işçi)
 npm run bot -- --muhur --bolum 22 --katalog          # + bölüme uyan aday mühürlerin eşik tablosu (--aday DOSYA: ek koşullar)
+npx tsx scripts/sonsuz-yaz.ts <klasör> 1-40          # Sonsuz Şenlik bölümlerini üret (süre, aday, içerik) → dogrula --dosya ile ölç
+node scripts/sonsuz-oyna.mjs <url> <klasör> 2 4 5 13 # Sonsuz bölümlerini uygulamada botla oynat (TAMAM / BAŞARISIZ)
 node scripts/shot.mjs <url> <png> [w] [h] [bekleme-ms] [js]   # telefon görünümü (390×844)
 npm run oynanis -- http://127.0.0.1:5185/ playtest-output [telefon|masaustu|kucuk]   # tam akış duman testi
 npm run oynanis -- http://127.0.0.1:5185/ playtest-output goc,goc600   # şema 2 kaydının göçü + kasaba + mühür (390×700, 375×600)
