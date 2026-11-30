@@ -79,6 +79,13 @@ export function sesDugme(): { x: number; y: number; w: number; h: number } {
 }
 
 const sinirla = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+/** 3×5 rakamlar (tank kule numarası). */
+const RAKAM = [
+  ['###', '#.#', '#.#', '#.#', '###'], ['.#.', '##.', '.#.', '.#.', '###'], ['###', '..#', '###', '#..', '###'],
+  ['###', '..#', '.##', '..#', '###'], ['#.#', '#.#', '###', '..#', '..#'], ['###', '#..', '###', '..#', '###'],
+  ['###', '#..', '###', '#.#', '###'], ['###', '..#', '.#.', '.#.', '.#.'], ['###', '#.#', '###', '#.#', '###'],
+  ['###', '#.#', '###', '..#', '###'],
+];
 const kes = (a: number, b: number): number => {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -1131,6 +1138,20 @@ export class Sahne {
         t.kutu(bx + ux * uz - 1, by + uy * uz - 2, 3, 5, 0);
         if (a.sars > 0.15) this.namluAlevi(bx + ux * (uz + 2), by + uy * (uz + 2), ux, uy, 20);
         t.cizDon(SPR_KULE, tx - yon * tepki * 0.4, ty, e, yon < 0, KULE_N.ox, KULE_N.oy);
+        // Kule numarası: her tankın kendi iki haneli numarası, kule hangi yana
+        // bakarsa baksın DÜZ okunur (sprite'ın içindeyken aynalanıp ters dönüyordu)
+        const no = 11 + Math.floor(kes(a.dur, 7) * 88);
+        const hane = [Math.floor(no / 10), no % 10];
+        for (let h = 0; h < 2; h++) {
+          const g = RAKAM[hane[h]];
+          for (let j = 0; j < 5; j++) {
+            for (let i = 0; i < 3; i++) {
+              if (g[j][i] !== '#') continue;
+              const [px, py] = this.yerel(tx - yon * tepki * 0.4, ty, e, yon, -8 + (h * 4 + i - 3) * yon, j - 8);
+              t.nokta(px, py, 254);
+            }
+          }
+        }
         // Anten
         const [ax, ay] = this.yerel(tx, ty, e, yon, -14, -9);
         t.cizgi(ax, ay, ax + Math.sin(a.t * 7) * (gidiyor ? 2.5 : 0.6) - e * 8, ay - 18, 0);

@@ -640,9 +640,7 @@ export const SPR_KULE = (() => {
   b.c(20, 8, 22, 5, M).c(23, 8, 25, 5, M).c(26, 9, 28, 6, M); // sis havanları
   b.c(13, 0, 22, 0, M).n(13, 1, M); // kule makinelisi
   b.c(7, 6, 10, 5, T3).n(16, 8, T3).n(18, 10, T3).c(6, 10, 30, 10, T3);
-  // Kule numarası (beyaz boya): 27
-  b.c(8, 5, 10, 5, B).n(10, 6, B).c(8, 7, 10, 7, B).n(8, 8, B).c(8, 9, 10, 9, B);
-  b.c(12, 5, 14, 5, B).n(14, 6, B).n(13, 7, B).n(13, 8, B).n(13, 9, B);
+  // Kule numarası çizimde eklenir (sprite aynalanınca rakamlar ters dönüyordu)
   return b.bitir();
 })();
 
